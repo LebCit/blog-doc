@@ -1,0 +1,19 @@
+<div class="content">
+    {{#if homeRoute || blogRoute || taxonomyRoute}}
+
+    <!---->
+    {{#include("contents/posts-list.html")}}
+    <!---->
+
+    {{#elseif contentRoute}}
+    <!--The page to display the Markdown content of posts and pages.-->
+    {{#include("contents/markdown-content.html")}}
+    <!---->
+
+    {{#else}}
+    <!--No content was found for the requested route/page-->
+    {{#include("contents/404.html")}}
+    <!---->
+
+    {{/if}}
+</div>

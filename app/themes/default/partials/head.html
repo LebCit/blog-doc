@@ -1,0 +1,46 @@
+<head>
+    <!--Metadata-->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {{#if homeRoute || blogRoute}}
+    <meta name="description" content="{{site.description}}" />
+    {{#elseif contentRoute}}
+    <meta name="description" content="{{page.description || post.description}}" />
+    {{#elseif taxonomyRoute}}
+    <meta
+        name="description"
+        content="{{ taxonomyType == `category` ? categoryName + `posts list` : tagName + `posts list` }}"
+    />
+    {{#else}}
+    <!-- notFoundRoute — 404 -->
+    <meta name="description" content="{{description}}" />
+    {{/if}}
+
+    <!--Site icon-->
+    {{#if site.icon}}
+    <link rel="icon" href="{{site.icon}}" />
+    {{/if}}
+
+    <!--Title-->
+    {{#if homeRoute}}
+    <title>Home | {{ site.title }}</title>
+    {{#elseif blogRoute}}
+    <title>Blog | {{ site.title }}</title>
+    {{#elseif contentRoute}}
+    <title>{{ page.title || post.title }} | {{ site.title }}</title>
+    {{#elseif taxonomyRoute}}
+    <title>{{ taxonomyType == "category" ? categoryName : tagName }} | {{ site.title }}</title>
+    {{#else}}
+    <!-- notFoundRoute — 404 -->
+    <title>{{ title }} | {{ site.title }}</title>
+    {{/if}}
+
+    <!--Stylesheets-->
+    <link rel="stylesheet" href="{{theme.assetsUrl}}/css/style.css" />
+    {{#if contentRoute}}
+    <link rel="stylesheet" href="{{theme.assetsUrl}}/vendors/atom-one-dark.min.css" />
+    {{/if}}
+
+    <!--Custom head code-->
+    {{#if site.headerCode}}{{site.headerCode}}{{/if}}
+</head>

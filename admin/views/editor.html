@@ -1,0 +1,210 @@
+<div
+    id="editor-root"
+    data-type="{{editorType}}"
+    data-mode="{{editorMode}}"
+    data-slug="{{editorSlug}}"
+    class="editor-wrap"
+>
+    <!-- Main: title + subtitle + EasyMDE -->
+    <div class="editor-main">
+        <input
+            type="text"
+            id="field-title"
+            class="editor-title-input"
+            placeholder="{{editorType === `post` ? `Post title…` : `Page title…`}}"
+            autocomplete="off"
+        />
+        {{#if editorType === "post"}}
+        <input
+            type="text"
+            id="field-subtitle"
+            class="editor-subtitle-input"
+            placeholder="Subtitle..."
+            autocomplete="off"
+        />
+        {{/if}}
+        <textarea id="editor-body"></textarea>
+    </div>
+
+    <!-- Settings sidebar -->
+    <div class="editor-sidebar" id="editor-sidebar">
+        <!-- URL Slug -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">URL Slug</div>
+            <div class="sidebar-panel-body">
+                <div class="slug-row">
+                    <input
+                        type="text"
+                        id="field-slug"
+                        class="form-input"
+                        placeholder="{{editorType === `post` ? `my-post-slug` : `my-page-slug`}}"
+                        autocomplete="off"
+                        spellcheck="false"
+                    />
+                </div>
+                <div class="slug-status text-faint mono mt-4" id="slug-status" style="font-size: 11px"></div>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Description</div>
+            <div class="sidebar-panel-body">
+                <textarea
+                    id="field-description"
+                    class="form-textarea"
+                    rows="3"
+                    placeholder="Brief description for SEO and listings…"
+                ></textarea>
+            </div>
+        </div>
+
+        {{#if editorType === "post"}}
+        <!-- Post Details -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Post Details</div>
+            <div class="sidebar-panel-body" style="display: flex; flex-direction: column; gap: 14px">
+                <div class="form-group" style="margin: 0">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="field-date" class="form-input" />
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label class="form-label">Category</label>
+                    <input type="text" id="field-category" class="form-input" placeholder="e.g. Tutorial" />
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label class="form-label">Tags</label>
+                    <div class="tags-input-wrap" id="tags-wrap">
+                        <input type="text" class="tags-input" placeholder="Add tag…" />
+                    </div>
+                    <input type="hidden" id="field-tags" />
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label class="form-label">Author</label>
+                    <input type="text" id="field-author" class="form-input" placeholder="e.g. LebCit" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Status</div>
+            <div class="sidebar-panel-body">
+                <select id="field-status" class="form-select">
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Related Posts -->
+        <div class="sidebar-panel" id="panel-related-posts">
+            <div class="sidebar-panel-header">Related Posts</div>
+            <div class="sidebar-panel-body">
+                <input
+                    type="text"
+                    id="related-posts-search"
+                    class="form-input"
+                    placeholder="Filter posts…"
+                    autocomplete="off"
+                    style="margin-bottom: 8px"
+                />
+                <div id="related-posts-count" class="form-hint" style="margin-bottom: 6px"></div>
+                <div
+                    id="related-posts-list"
+                    style="
+                        max-height: 220px;
+                        overflow-y: auto;
+                        border: 1px solid var(--border);
+                        border-radius: var(--radius);
+                        background: var(--bg);
+                    "
+                >
+                    <div class="form-hint" style="padding: 10px">Loading\u2026</div>
+                </div>
+                <input type="hidden" id="field-related-posts" />
+            </div>
+        </div>
+
+        {{#else}}
+        <!-- Page Status -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Status</div>
+            <div class="sidebar-panel-body">
+                <select id="field-status" class="form-select">
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Root page toggle -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Options</div>
+            <div class="sidebar-panel-body">
+                <label class="form-check">
+                    <input type="checkbox" id="field-root" />
+                    <span class="form-check-label">Root-level page</span>
+                </label>
+                <p class="form-hint">
+                    Serves at <code style="font-size: 11px">/slug</code> instead of
+                    <code style="font-size: 11px">/pages/slug</code>
+                </p>
+            </div>
+        </div>
+
+        <!-- Parent page (hierarchy) -->
+        <div class="sidebar-panel" id="panel-parent">
+            <div class="sidebar-panel-header">Parent Page</div>
+            <div class="sidebar-panel-body">
+                <select id="field-parent" class="form-select">
+                    <option value="">— None (top-level) —</option>
+                </select>
+                <p class="form-hint">Max 3 levels deep. Grandchild pages cannot be parents.</p>
+            </div>
+        </div>
+        {{/if}}
+        <!-- Featured Image -->
+        <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Featured Image</div>
+            <div class="sidebar-panel-body">
+                <div style="display: flex; gap: 6px; align-items: center">
+                    <input
+                        type="text"
+                        id="field-featured-image"
+                        class="form-input"
+                        placeholder="/app/content/images/my-photo.jpg"
+                        style="flex: 1; min-width: 0"
+                    />
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="feat-img-browse-btn"
+                        title="Browse images"
+                        style="flex-shrink: 0"
+                    >
+                        Browse
+                    </button>
+                </div>
+                <div id="featured-preview" style="display: none; margin-top: 10px">
+                    <img
+                        id="featured-preview-img"
+                        src=""
+                        alt="Featured image preview"
+                        style="
+                            width: 100%;
+                            border-radius: var(--radius);
+                            border: 1px solid var(--border);
+                            object-fit: cover;
+                            max-height: 120px;
+                        "
+                    />
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- /.editor-sidebar -->
+</div>
+<!-- /.editor-wrap -->
+
+{{#include("admin/views/image-picker.html")}}

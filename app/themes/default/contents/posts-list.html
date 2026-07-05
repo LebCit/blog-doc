@@ -1,0 +1,76 @@
+{{#set altClass = "alternate" | cycle("blog-card", "blog-card alt")}}
+
+<link rel="stylesheet" href="{{theme.assetsUrl}}/css/post-preview.css" />
+
+{{#each posts}}
+<div class="{{ altClass | next }}">
+    <div class="meta">
+        <!--Display the featured image if any, otherwise fallback to a default one-->
+        {{#if featured_image}}
+        <div class="photo" style="background-image: url({{featured_image}})"></div>
+        {{/if}}
+
+        <ul class="details">
+            <li class="date"><span>{{date}}</span></li>
+
+            {{#if category}}
+            <li class="category">
+                <ul>
+                    <li>
+                        <a href="/categories/{{category}}"><span>{{categoryName}}</span></a>
+                    </li>
+                </ul>
+            </li>
+            {{/if}}
+
+            <!---->
+
+            {{#if tags}}
+            <li class="tags">
+                <ul>
+                    {{#each1 tags}}
+                    <li>
+                        <a href="/tags/{{this|slugify}}"><span>{{this}}</span></a>
+                    </li>
+                    {{/each1}}
+                </ul>
+            </li>
+            {{/if}}
+        </ul>
+    </div>
+
+    <div class="description">
+        <h2>
+            <a href="/blog/{{slug}}" rel="bookmark">{{title}}</a>
+        </h2>
+
+        {{#if subtitle}}
+        <h3>{{subtitle}}</h3>
+        {{/if}}
+
+        <section>{{ excerpt }}</section>
+
+        <p class="read-more">
+            <a
+                href="/blog/{{slug}}"
+                aria-label="Read more about {{title}}"
+                tabindex="0"
+                role="button"
+                class="button-info"
+            >
+                Read the post
+            </a>
+        </p>
+    </div>
+</div>
+
+<hr />
+{{/each}}
+
+<!---->
+
+{{#if pagination}}
+<!-- Include pagination for taxonomies and blog -->
+{{#include("partials/pagination.html")}}
+<!---->
+{{/if}}

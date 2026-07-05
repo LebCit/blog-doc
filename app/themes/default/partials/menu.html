@@ -1,0 +1,42 @@
+<button id="menuToggle" class="menu-toggle">
+    <span></span>
+</button>
+
+<nav id="menu" class="menu">
+    <div class="menu-heading">{{site.title}}</div>
+
+    {{#if menus | length}}
+    <ul class="menu-list">
+        {{#each menus["default-main"]}}
+        <li class="menu-item {{children ? `has-submenu` : ``}} {{class}}">
+            <a href="{{url}}">
+                <i></i>
+                {{label}}
+            </a>
+
+            {{#if children | length}}
+            <ul class="submenu menu-list" aria-hidden="true">
+                {{#each1 children}}
+                <li class="menu-item">
+                    <a href="{{url}}">
+                        <i></i>
+                        {{label}}
+                    </a>
+                </li>
+                {{/each1}}
+            </ul>
+        </li>
+        {{/if}}
+        <!---->
+        {{/each}}
+    </ul>
+    {{/if}}
+
+    <div class="theme-switch">
+        <span id="themeLabel">Dark Mode</span>
+        <label class="switch" for="themeSwitch">
+            <input type="checkbox" id="themeSwitch" aria-labelledby="themeLabel" />
+            <span class="slider"></span>
+        </label>
+    </div>
+</nav>

@@ -1,0 +1,25 @@
+<div class="admin-body">
+    <!-- Topbar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <!-- Hamburger (mobile only) -->
+            <button
+                class="hamburger"
+                id="hamburger-btn"
+                aria-label="Toggle navigation"
+                aria-expanded="false"
+                aria-controls="sidebar"
+            >
+                <span></span><span></span><span></span>
+            </button>
+            <span class="topbar-title">{{html_breadcrumb}}</span>
+        </div>
+        <div class="topbar-actions">{{html_topbar_actions}}</div>
+    </header>
+
+    <!-- Page content -->
+    <main class="page-content">{{#include("admin/views/" + view + ".html")}}</main>
+
+    <!-- Footer -->
+    {{#include("admin/views/partials/footer.html")}}
+</div>

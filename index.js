@@ -1,54 +1,86 @@
-import { app } from "./functions/initialize.js"
-import { settings } from "./config/settings.js"
-import { transformLinksToObjects } from "./functions/helpers/transformLinksToObjects.js"
+/**
+ * Blog-Doc — index.js
+ *
+ * Route order (matters):
+ *   1. /admin/*       → HTML admin GUI
+ *   2. /admin/api/*   → JSON API
+ *   3. /*             → Live theme routes (registered last)
+ */
 
-// 404 Route
-app.notFound((req, res) => {
-	const data = {
-		title: "Page Not Found",
-		description: "The server cannot find the requested resource",
-		subTitle: "Nothing to land on here !",
-		favicon: settings.favicon,
-	}
-	res.status(404).render(`themes/${settings.currentTheme}/layouts/base.html`, {
-		errorRoute: true,
-		data: data,
-		imageSrc: "/static/images/404-not-found-error.png",
-		imageAlt: "Sailor on a 404 mast looking out to sea",
-		siteTitle: settings.siteTitle,
-		siteDescription: settings.siteDescription, // For Midday
-		menuLinks: transformLinksToObjects(settings.menuLinks, "linkTarget", "linkTitle"),
-		html_footerCopyright: settings.footerCopyright,
-		currentYear: new Date().getFullYear(), // For Midday
-	})
+import { LiteNode } from "litenode"
+import { existsSync } from "fs"
+import { copyFile } from "fs/promises"
+
+import { buildSearchIndex } from "./admin/functions/search.js"
+import { registerPageRoutes } from "./admin/routes/pages-router.js"
+import { registerPostRoutes } from "./admin/routes/posts-router.js"
+import { registerImageRoutes } from "./admin/routes/images-router.js"
+import { registerThemeRoutes } from "./admin/routes/themes-router.js"
+import { registerMenuRoutes } from "./admin/routes/menus-router.js"
+import { registerSettingsRoutes } from "./admin/routes/settings-router.js"
+import { registerBuildRoutes } from "./admin/routes/build-router.js"
+import { registerAdminUIRoutes } from "./admin/routes/admin-ui-routes.js"
+import { registerThemeRoutes as registerLiveTheme } from "./admin/routes/theme-routes.js"
+import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
+
+const app = new LiteNode("./", "./")
+app.loadEnv()
+
+// Build search index before registering routes
+buildSearchIndex().catch((err) => console.warn("  Search index build failed:", err.message))
+
+// ── 1. Admin GUI ───────────────────────────────────────────────────────────
+registerAdminUIRoutes(app)
+
+// ── 2. Admin API ───────────────────────────────────────────────────────────
+const apiRouter = new LiteNode("__NO_STATIC_DIR__")
+registerPageRoutes(apiRouter)
+registerPostRoutes(apiRouter)
+registerImageRoutes(apiRouter)
+registerThemeRoutes(apiRouter)
+registerMenuRoutes(apiRouter)
+registerSettingsRoutes(apiRouter)
+registerBuildRoutes(apiRouter)
+app.nest("/admin/api", apiRouter)
+
+// ── 3. Admin bar (dev only — never runs during static build) ───────────────
+app.use(adminBarMiddleware)
+
+// ── 4. Live theme routes (last) ────────────────────────────────────────────
+registerLiveTheme(app)
+
+// ── Misc ───────────────────────────────────────────────────────────────────
+app.get("/health", (req, res) => {
+    res.json({ status: "ok", app: "Blog-Doc", version: "4.0.0" })
 })
 
-// 500 Route
-app.onError((err, req, res) => {
-	console.error(`${err}`)
-	const data = {
-		title: "Internal Server Error",
-		description: "The server encountered an unexpected condition that prevented it from fulfilling the request",
-		subTitle: "Server is on a break here !",
-		favicon: settings.favicon,
-	}
-	res.status(500).render(`themes/${settings.currentTheme}/layouts/base.html`, {
-		errorRoute: true,
-		data: data,
-		imageSrc: "/static/images/500-internal-server-error.png",
-		imageAlt: "Sad robot in front of empty box",
-		siteTitle: settings.siteTitle,
-		siteDescription: settings.siteDescription, // For Midday
-		menuLinks: transformLinksToObjects(settings.menuLinks, "linkTarget", "linkTitle"),
-		html_footerCopyright: settings.footerCopyright,
-		currentYear: new Date().getFullYear(), // For Midday
-	})
+app.notFound(async (req, res) => {
+    res.status(404).json({ error: "Not found", path: req.url })
 })
 
-// Routes
-import { loadAdminRoutes, loadThemeRoutes } from "./functions/loadRoutes.js"
+app.onError(async (err, req, res) => {
+    console.error(`[Blog-Doc error] ${req.method} ${req.url}`, err)
+    res.status(500).json({ error: "Internal server error", message: err.message })
+})
 
-loadAdminRoutes()
-loadThemeRoutes()
+async function ensureDataFiles() {
+    const pairs = [
+        ["app/data/settings.defaults.json", "app/data/settings.json"],
+        ["app/data/menus.defaults.json", "app/data/menus.json"],
+        ["app/data/active-theme.defaults.json", "app/data/active-theme.json"],
+    ]
+    for (const [src, dest] of pairs) {
+        if (!existsSync(dest)) {
+            await copyFile(src, dest)
+            console.log(`Created ${dest} from defaults.`)
+        }
+    }
+}
 
-app.startServer()
+await ensureDataFiles()
+
+const port = app.getEnv("PORT", 3000)
+app.startServer(port)
+
+console.log(`\n  Site  →  http://localhost:${port}`)
+console.log(`  Admin →  http://localhost:${port}/admin\n`)

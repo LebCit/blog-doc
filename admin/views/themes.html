@@ -1,0 +1,19 @@
+<div class="themes-tabs">
+    <button class="themes-tab active" data-tab="installed">Installed</button>
+    <button class="themes-tab" data-tab="marketplace">Marketplace</button>
+</div>
+
+<div id="themes-panel-installed">
+    <div class="page-toolbar" style="margin-bottom: 20px">
+        <input type="file" id="theme-zip-input" accept=".zip" style="display: none" />
+    </div>
+    <div id="themes-root">
+        <div class="empty-state"><h3>Loading themes…</h3></div>
+    </div>
+</div>
+
+<div id="themes-panel-marketplace" hidden>
+    <div id="marketplace-root">
+        <div class="marketplace-status"><h3>Loading marketplace…</h3></div>
+    </div>
+</div>

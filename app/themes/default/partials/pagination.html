@@ -1,0 +1,75 @@
+<link rel="stylesheet" href="{{theme.assetsUrl}}/css/pagination.css" />
+
+<!-- Pagination navigation -->
+<nav aria-label="pagination" id="pagination">
+    <ul class="pagination">
+        {{#if pagination.hasNext}}
+        <!-- Older Posts (only if there's a next page) -->
+        <li>
+            <a href="{{pagination.lastPageHref}}" title="Last page" aria-label="Go to the last page">
+                <span aria-hidden="true">
+                    <img src="{{theme.assetsUrl}}/images/chevrons-left.svg" alt="Last page" />
+                </span>
+                <span class="hidden">Last page</span>
+            </a>
+        </li>
+        <li>
+            <a class="button-default prev" href="{{pagination.nextPageHref}}" aria-label="Older Posts">
+                <span aria-hidden="true">Older Posts</span>
+                <span class="hidden">Go to older posts</span>
+            </a>
+        </li>
+        {{/if}}
+
+        <!-- Dynamic Markup Separator -->
+
+        {{#if pagination.hasPrev}}
+        <!-- Newer Posts (only if there's a previous page) -->
+        <li>            
+            <a class="button-default next" href="{{pagination.prevPageHref}}" aria-label="Newer Posts">
+                <span aria-hidden="true">Newer Posts</span>
+                <span class="hidden">Go to newer posts</span>
+            </a>
+        </li>
+        <li>
+            <a href="{{pagination.firstPageHref}}" title="First page" aria-label="Go to the first page">
+                <span aria-hidden="true">
+                    <img src="{{theme.assetsUrl}}/images/chevrons-right.svg" alt="Last page" />
+                </span>
+                <span class="hidden">First page</span>
+            </a>
+        </li>
+        {{/if}}
+
+        <!-- Posts navigation: previous and next -->
+
+        {{#if prevPost}}
+        <!-- Previous Post Link (only if there's a previous post) -->
+        <li>
+            <a class="post-link prev" role="button" href="/blog/{{prevPost.slug}}" aria-label="Go to the previous post">
+                <span aria-hidden="true">Older: {{prevPost.title}}</span>
+                <span class="hidden">Go to the previous post</span>
+            </a>
+        </li>
+        {{/if}}
+
+        <!--Dynamic Markup Separator-->
+
+        {{#if nextPost}}
+        <!-- Next Post Link (only if there's a next post) -->
+        <li>
+            <a class="post-link next" role="button" href="/blog/{{nextPost.slug}}" aria-label="Go to the next post">
+                <span aria-hidden="true">Newer: {{nextPost.title}}</span>
+                <span class="hidden">Go to the next post</span>
+            </a>
+        </li>
+        {{/if}}
+    </ul>
+
+    {{#if pagination.totalPages > 1}}
+    <!-- Page information counter -->
+    <div class="page-info">
+        <span>Page {{pagination.currentPage}} of {{pagination.totalPages}}</span>
+    </div>
+    {{/if}}
+</nav>

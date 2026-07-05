@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+    {{#include("admin/views/partials/head.html")}}
+    <body>
+        <!-- ── SIDEBAR OVERLAY (mobile) ──────────────────────────────────── -->
+        <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+        <!-- ── SIDEBAR ───────────────────────────────────────────────────── -->
+        {{#include("admin/views/partials/sidebar.html")}}
+
+        <!-- ── MAIN AREA ──────────────────────────────────────────────────── -->
+        {{#include("admin/views/partials/main.html")}}
+
+        <!-- Toast container -->
+        <div id="toast-container" aria-live="polite"></div>
+
+        <!-- Scripts -->
+        <script src="/admin/assets/js/easymde.min.js"></script>
+        <script type="module" src="/admin/assets/js/{{pageScript}}"></script>
+        <script src="/admin/assets/js/sidebar-toggle.js"></script>
+    </body>
+</html>

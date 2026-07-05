@@ -1,0 +1,35 @@
+{{#if fileType === "post"}}
+<p class="post-meta">
+    <span>Posted on</span>
+    <span class="posted-on"><time class="post-date">{{post.date | dateFormat('YYYY-MM-DD')}}</time></span>
+
+    {{#if post.category}}
+    <!-- Start Post category -->
+    <br />
+    <span>Category:</span>
+    <a href="/categories/{{post.category}}" class="post-tag">{{post.categoryName}}</a>
+    <!-- End Post category -->
+    {{/if}}
+
+    <!---->
+
+    {{#if post.tags}}
+    <!-- Start Post tag(s) -->
+    <br />
+    <span>Tagged:</span>
+    {{#each post.tags}}
+    <a href="/tags/{{this|slugify}}" class="post-tag">{{this}}</a>
+    {{/each}}
+    <!-- End Post tag(s) -->
+    {{/if}}
+</p>
+
+<div>{{html_content}}</div>
+
+{{#include("partials/pagination.html")}}
+<!---->
+
+{{#else}}
+<!--The file type is not a post it's a normal page.-->
+<div>{{html_content}}</div>
+{{/if}}

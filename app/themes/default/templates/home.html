@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{ site.language | defaults(`en`) }}">
+    {{#include("partials/head.html")}}
+    <body>
+        <div id="layout" class="layout">
+            {{#include("partials/menu.html")}}
+
+            <!---->
+            {{#include("partials/header.html")}}
+
+            <!---->
+            {{#include("partials/content.html")}}
+
+            <!---->
+            {{#include("partials/footer.html")}}
+        </div>
+
+        <!---->
+        {{#if contentRoute}}
+        <script src="{{theme.assetsUrl}}/vendors/highlight.min.js" onload="hljs.highlightAll()"></script>
+        {{/if}}
+
+        <script src="{{theme.assetsUrl}}/js/main.js"></script>
+    </body>
+</html>

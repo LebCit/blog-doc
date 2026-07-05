@@ -1,0 +1,25 @@
+{
+    "name": "Default",
+    "id": "default",
+    "description": "Clean and minimal theme with responsive design, perfect for blogs and documentation",
+    "version": "1.0.0",
+    "author": "LebCit",
+    "authorUrl": "https://lebcit.github.io/",
+    "tags": ["simple", "clean", "blog", "documentation"],
+    "license": "MIT",
+    "features": [
+        "blog",
+        "Responsive Design",
+        "SEO Optimized",
+        "Two Columns",
+        "Featured Images",
+        "Dark Mode",
+        "Custom Pages"
+    ],
+    "menus": ["default-main"],
+    "screenshot": "screenshot.avif",
+    "settings": {},
+    "changelog": {
+        "1.0.0": ["Initial release"]
+    }
+}

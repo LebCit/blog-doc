@@ -1,0 +1,206 @@
+<div class="settings-layout">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Site Settings</span>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="settings-tabs">
+            <button class="settings-tab active" data-tab="general">General</button>
+            <button class="settings-tab" data-tab="appearance">Appearance</button>
+            <button class="settings-tab" data-tab="advanced">Advanced</button>
+        </div>
+
+        <div class="card-body">
+            <!-- ── GENERAL TAB ───────────────────────────────────────── -->
+            <div id="settings-tab-general" class="settings-tab-panel">
+                <div id="settings-form">
+                    <div class="empty-state" style="padding: 32px 0">
+                        <h3>Loading settings…</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── APPEARANCE TAB ────────────────────────────────────── -->
+            <div id="settings-tab-appearance" class="settings-tab-panel" hidden>
+                <div class="form-group">
+                    <label class="form-label">Site Logo</label>
+                    <div style="display: flex; gap: 6px; align-items: center">
+                        <div class="input-clearable" style="flex: 1; min-width: 0">
+                            <input
+                                type="text"
+                                id="s-logo"
+                                class="form-input"
+                                placeholder="/app/content/images/logo.png"
+                            />
+                            <button
+                                type="button"
+                                class="input-clear-btn"
+                                id="s-logo-clear"
+                                hidden
+                                aria-label="Clear logo"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            id="s-logo-browse-btn"
+                            style="flex-shrink: 0"
+                        >
+                            Browse
+                        </button>
+                    </div>
+                    <div class="form-hint">Used in the site header. Leave empty to show the site title instead.</div>
+                    <div id="s-logo-preview" style="display: none; margin-top: 10px">
+                        <div class="img-preview-wrap">
+                            <img
+                                id="s-logo-preview-img"
+                                src=""
+                                alt="Logo preview"
+                                style="
+                                    max-height: 80px;
+                                    border-radius: var(--radius);
+                                    border: 1px solid var(--border);
+                                    object-fit: contain;
+                                    background: var(--surface-alt);
+                                    padding: 6px;
+                                "
+                            />
+                            <button
+                                type="button"
+                                class="img-preview-delete"
+                                id="s-logo-preview-delete"
+                                aria-label="Remove logo"
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"
+                        >Site Icon
+                        <span class="form-hint" style="display: inline; font-size: 11px">(favicon)</span></label
+                    >
+                    <div style="display: flex; gap: 6px; align-items: center">
+                        <div class="input-clearable" style="flex: 1; min-width: 0">
+                            <input
+                                type="text"
+                                id="s-icon"
+                                class="form-input"
+                                placeholder="/app/content/images/favicon.png"
+                            />
+                            <button
+                                type="button"
+                                class="input-clear-btn"
+                                id="s-icon-clear"
+                                hidden
+                                aria-label="Clear icon"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            id="s-icon-browse-btn"
+                            style="flex-shrink: 0"
+                        >
+                            Browse
+                        </button>
+                    </div>
+                    <div class="form-hint">Recommended: square image, at least 512×512px (PNG, ICO, SVG).</div>
+                    <div id="s-icon-preview" style="display: none; margin-top: 10px">
+                        <div class="img-preview-wrap">
+                            <img
+                                id="s-icon-preview-img"
+                                src=""
+                                alt="Icon preview"
+                                style="
+                                    width: 64px;
+                                    height: 64px;
+                                    border-radius: var(--radius);
+                                    border: 1px solid var(--border);
+                                    object-fit: contain;
+                                    background: var(--surface-alt);
+                                    padding: 4px;
+                                "
+                            />
+                            <button
+                                type="button"
+                                class="img-preview-delete"
+                                id="s-icon-preview-delete"
+                                aria-label="Remove icon"
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── ADVANCED TAB ──────────────────────────────────────── -->
+            <div id="settings-tab-advanced" class="settings-tab-panel" hidden>
+                <div class="form-group">
+                    <label class="form-label">Header Code</label>
+                    <div class="form-hint" style="margin-bottom: 6px">
+                        Custom HTML injected into the <code>&lt;head&gt;</code> section of every page.
+                    </div>
+                    <textarea
+                        id="s-header-code"
+                        class="form-textarea form-textarea--code"
+                        rows="8"
+                        placeholder="<!-- e.g. analytics scripts, custom meta tags, stylesheets -->"
+                        spellcheck="false"
+                        autocomplete="off"
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Footer Code</label>
+                    <div class="form-hint" style="margin-bottom: 6px">
+                        Custom HTML injected before the closing <code>&lt;/body&gt;</code> tag of every page.
+                    </div>
+                    <textarea
+                        id="s-footer-code"
+                        class="form-textarea form-textarea--code"
+                        rows="8"
+                        placeholder="<!-- e.g. chat widgets, tracking scripts -->"
+                        spellcheck="false"
+                        autocomplete="off"
+                    ></textarea>
+                </div>
+            </div>
+        </div>
+        <!-- /.card-body -->
+    </div>
+</div>
+
+{{#include("admin/views/image-picker.html")}}

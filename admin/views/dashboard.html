@@ -1,0 +1,62 @@
+<div class="stats-grid" id="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Pages</div>
+        <div class="stat-value" id="stat-pages">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Posts</div>
+        <div class="stat-value" id="stat-posts">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Images</div>
+        <div class="stat-value" id="stat-images">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Active Theme</div>
+        <div class="stat-value" id="stat-theme" style="font-size: 18px; margin-top: 4px">—</div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Recent Posts -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Recent Posts</span>
+            <a href="/admin/posts" class="btn btn-ghost btn-sm">View all →</a>
+        </div>
+        <div class="recent-posts-scroll" id="recent-posts-list">
+            <div class="empty-state" style="padding: 32px">
+                <p>Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Build -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Build Site</span>
+        </div>
+        <div class="card-body">
+            <div class="build-status idle" id="build-status"><span>Ready to build</span></div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                Generate your static site from all published pages and posts. Output goes to the
+                <code style="font-family: var(--font-mono); font-size: 12px">_site/</code> folder.
+            </p>
+            <div class="build-actions">
+                <button class="btn btn-primary" id="build-btn-card">{{html_playIcon}} Build Site</button>
+                <a
+                    id="download-btn"
+                    href="/admin/api/build/download"
+                    class="btn btn-secondary"
+                    style="display: none"
+                    title="Download built site as ZIP"
+                    >{{html_downloadIcon}} Download ZIP</a
+                >
+            </div>
+            <div
+                id="build-log"
+                style="margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint)"
+            ></div>
+        </div>
+    </div>
+</div>
