@@ -2,7 +2,23 @@
 _site/
 
 # User content
-app/content/
+# Ignore everything under app/content
+app/content/**
+
+# Keep these directories
+!app/content/images/
+!app/content/pages/
+!app/content/posts/
+
+# Ignore their contents
+app/content/images/**
+app/content/pages/**
+app/content/posts/**
+
+# Keep the placeholder files
+!app/content/images/.gitkeep
+!app/content/pages/.gitkeep
+!app/content/posts/.gitkeep
 
 # User data (auto-scaffolded from defaults/ on first run)
 app/data/
