@@ -9,7 +9,8 @@
 
 import { LiteNode } from "litenode"
 import { existsSync } from "fs"
-import { copyFile } from "fs/promises"
+import { copyFile, mkdir } from "fs/promises"
+import { dirname } from "path"
 
 import { buildSearchIndex } from "./admin/functions/search.js"
 import { registerPageRoutes } from "./admin/routes/pages-router.js"
@@ -51,7 +52,7 @@ registerLiveTheme(app)
 
 // ── Misc ───────────────────────────────────────────────────────────────────
 app.get("/health", (req, res) => {
-    res.json({ status: "ok", app: "Blog-Doc", version: "4.0.0" })
+    res.json({ status: "ok", app: "Blog-Doc", version: "4.1.0" })
 })
 
 app.notFound(async (req, res) => {
@@ -63,21 +64,41 @@ app.onError(async (err, req, res) => {
     res.status(500).json({ error: "Internal server error", message: err.message })
 })
 
-async function ensureDataFiles() {
+/**
+ * Ensures that all required application configuration files exist.
+ *
+ * If a destination file is missing, it is created by copying the corresponding
+ * default file. Any missing parent directories are created automatically.
+ *
+ * Existing files are never overwritten, allowing user modifications to persist.
+ *
+ * @returns {Promise<void>} Resolves when all default files have been verified.
+ */
+async function ensureDefaultsFiles() {
+    // [default file, destination file]
     const pairs = [
-        ["app/data/settings.defaults.json", "app/data/settings.json"],
-        ["app/data/menus.defaults.json", "app/data/menus.json"],
-        ["app/data/active-theme.defaults.json", "app/data/active-theme.json"],
+        ["defaults/settings.defaults.json", "app/data/settings.json"],
+        ["defaults/menus.defaults.json", "app/data/menus.json"],
+        ["defaults/active-theme.defaults.json", "app/data/active-theme.json"],
+        ["defaults/prettierignore.defaults.txt", ".prettierignore"],
+        ["defaults/prettierrc.defaults.json", ".prettierrc"],
     ]
+
     for (const [src, dest] of pairs) {
+        // Only create files that do not already exist.
         if (!existsSync(dest)) {
+            // Ensure the destination directory exists before copying.
+            await mkdir(dirname(dest), { recursive: true })
+
+            // Copy the default file to its destination.
             await copyFile(src, dest)
+
             console.log(`Created ${dest} from defaults.`)
         }
     }
 }
 
-await ensureDataFiles()
+await ensureDefaultsFiles()
 
 const port = app.getEnv("PORT", 3000)
 app.startServer(port)

@@ -4,15 +4,16 @@ _site/
 # User content
 app/content/
 
-# User data (auto-scaffolded from *.defaults.json on first run)
-app/data/settings.json
-app/data/menus.json
-app/data/active-theme.json
-app/data/search.json
+# User data (auto-scaffolded from defaults/ on first run)
+app/data/
 
 # Themes (keep default, ignore user-installed)
 app/themes/*
 !app/themes/default/
+
+# User formatting configuration
+.prettierignore
+.prettierrc
 
 # Node modules
 node_modules/
