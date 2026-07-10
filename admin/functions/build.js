@@ -6,19 +6,97 @@
  * to _site/ using LiteNode's renderToFile, then generates
  * sitemap.xml, rss.xml, and robots.txt.
  *
+ * Prettier is an optional dependency. If installed, generated HTML and
+ * supported text assets are automatically formatted during the build.
+ * Without Prettier, files are emitted unchanged and a one-time warning
+ * is logged. No configuration or feature flag is required.
+ *
  * This is a pure function: wipe _site/, rebuild from scratch.
  * Safe to run any number of times.
  */
 
 import { LiteNode } from "litenode"
 import { marked } from "marked"
-import { rm, copyFile, readdir, stat, mkdir } from "fs/promises"
+import { rm, copyFile, readdir, readFile, writeFile } from "fs/promises"
 import { existsSync } from "fs"
-import { join, extname } from "path"
+import { join } from "path"
 
 import { PATHS, ensureDir, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
 import { buildSearchIndex } from "./search.js"
 import { assembleSiteData, resolvePageHierarchy } from "./site-data.js"
+
+/**
+ * Cached Prettier module.
+ *
+ * - `null`  → not attempted yet
+ * - `false` → Prettier is not installed
+ * - object  → Loaded Prettier module
+ *
+ * @type {import("prettier") | false | null}
+ */
+let prettier = null
+
+/**
+ * Lazily loads Prettier if it is available.
+ *
+ * This allows Prettier to remain an optional dependency. The first call
+ * attempts to import it and caches the result so subsequent calls never
+ * perform another import.
+ *
+ * @returns {Promise<import("prettier") | null>}
+ *   The loaded Prettier module, or `null` if Prettier is not installed.
+ * @throws {Error}
+ *   Rethrows any import error other than the module not being found.
+ */
+async function getPrettier() {
+    // Return the cached result (either the module or `false`).
+    if (prettier !== null) return prettier || null
+
+    try {
+        prettier = await import("prettier")
+        return prettier
+    } catch (err) {
+        // Treat a missing optional dependency as a valid outcome.
+        if (err.code === "ERR_MODULE_NOT_FOUND") {
+            prettier = false
+            return null
+        }
+
+        // Propagate unexpected import failures.
+        throw err
+    }
+}
+
+/**
+ * Tracks whether the missing-Prettier warning has already been emitted.
+ *
+ * This prevents the same warning from being logged repeatedly during a build,
+ * even if multiple formatting operations are attempted.
+ *
+ * @type {boolean}
+ */
+let hasWarnedAboutMissingPrettier = false
+
+/**
+ * Emit a one-time warning when Prettier is unavailable.
+ *
+ * Formatting is an optional enhancement, so the build continues normally.
+ * This warning simply informs the developer that generated HTML and assets
+ * will not be automatically formatted.
+ *
+ * @returns {void}
+ */
+function warnPrettierMissingOnce() {
+    // Only warn once per process.
+    if (hasWarnedAboutMissingPrettier) return
+
+    hasWarnedAboutMissingPrettier = true
+
+    console.warn(
+        "Prettier not found — generated HTML and assets will be emitted unformatted. " +
+            "Run `npm install --save-dev prettier` to enable automatic formatting.",
+    )
+}
 
 // ── MAIN BUILD FUNCTION ────────────────────────────────────────────────────
 
@@ -28,7 +106,7 @@ import { assembleSiteData, resolvePageHierarchy } from "./site-data.js"
  */
 export async function build() {
     const errors = []
-    const stats = { pages: 0, posts: 0, assets: 0, taxonomyPages: 0 }
+    const stats = { pages: 0, posts: 0, assets: 0, taxonomyPages: 0, formatted: false }
     const startTime = Date.now()
 
     try {
@@ -137,7 +215,7 @@ export async function build() {
         }
 
         // ── 12. Rewrite live paths in all rendered HTML ────────────────────
-        await rewriteStaticPaths(PATHS.site, activeThemeId)
+        stats.formatted = await finalizeHtmlOutput(PATHS.site, activeThemeId)
 
         // ── 13. Copy theme assets → _site/assets/ ─────────────────────────
         const themeAssetsPath = join(themePath, "assets")
@@ -174,7 +252,9 @@ export async function build() {
             duration: `${duration}s`,
             message:
                 errors.length === 0
-                    ? `Site built in ${duration}s — ${stats.pages} pages, ${stats.posts} posts`
+                    ? `Site built in ${duration}s — ${stats.pages} pages, ${stats.posts} posts${
+                          stats.formatted ? "" : " (Prettier not found — output not formatted)"
+                      }`
                     : `Build completed with ${errors.length} error(s)`,
         }
     } catch (err) {
@@ -629,7 +709,9 @@ export function createPagination(currentPage, totalPages, firstPageHref) {
 // ── ASSET COPIER ───────────────────────────────────────────────────────────
 
 /**
- * Recursively copy a directory's contents.
+ * Recursively copy a directory's contents. Text files Prettier can parse
+ * (.css, .js, .json, etc.) are formatted in place via copyWithOptionalFormat;
+ * everything else (images, fonts, binaries) is copied as-is.
  * @returns {Promise<number>} Number of files copied
  */
 async function copyDir(src, dest) {
@@ -644,12 +726,53 @@ async function copyDir(src, dest) {
         if (entry.isDirectory()) {
             count += await copyDir(srcPath, destPath)
         } else {
-            await copyFile(srcPath, destPath)
+            await copyWithOptionalFormat(srcPath, destPath)
             count++
         }
     }
 
     return count
+}
+
+/**
+ * Copy a single file, formatting it with Prettier first if Prettier can
+ * parse it. Files ignored by .prettierignore, or with no inferrable parser
+ * (images, fonts, binaries, etc.), are copied unchanged. Falls back to a
+ * raw copy if Prettier throws on a file it claimed to support.
+ *
+ * @param {string} srcPath  Absolute path to the source file
+ * @param {string} destPath Absolute path to the destination file
+ */
+async function copyWithOptionalFormat(srcPath, destPath) {
+    const prettierModule = await getPrettier()
+
+    if (!prettierModule) {
+        warnPrettierMissingOnce()
+        await copyFile(srcPath, destPath)
+        return
+    }
+
+    const info = await prettierModule.getFileInfo(srcPath, {
+        ignorePath: join(process.cwd(), ".prettierignore"),
+    })
+
+    if (info.ignored || !info.inferredParser) {
+        await copyFile(srcPath, destPath)
+        return
+    }
+
+    try {
+        const sourceText = await readFile(srcPath, "utf8")
+        const options = (await prettierModule.resolveConfig(srcPath)) ?? {}
+        const formatted = await prettierModule.format(sourceText, {
+            ...options,
+            filepath: srcPath, // lets Prettier infer the parser
+        })
+        await writeFile(destPath, formatted, "utf8")
+    } catch (err) {
+        console.warn(`Prettier failed for ${srcPath}: ${err.message}`)
+        await copyFile(srcPath, destPath)
+    }
 }
 
 // ── SLUGIFY ────────────────────────────────────────────────────────────────
@@ -692,7 +815,11 @@ function normalizePost(frontmatter, slug, excerpt) {
 
 /**
  * Produce a plain-text excerpt from a Markdown body.
- * Parses to HTML first, then strips all tags, then trims whitespace.
+ * Parses Markdown to HTML first, removes HTML tags, decodes HTML entities,
+ * removes emojis, normalizes whitespace, and limits the result length.
+ *
+ * The HTML entity decoding step is handled manually to avoid invalid output
+ * such as `&;` being produced from numeric entities like `&#39;`.
  *
  * @param {string} body     Raw Markdown string
  * @param {number} [length] Max character length (default 200)
@@ -700,43 +827,166 @@ function normalizePost(frontmatter, slug, excerpt) {
  */
 function plainTextExcerpt(body, length = 200) {
     const html = marked.parse(body)
+
     const text = html
-        .replace(/<[^>]+>/g, " ") // strip tags
-        .replace(/&[a-z]+;/gi, " ") // strip HTML entities
+        .replace(/<[^>]+>/g, " ") // strip HTML tags
+
+        // Decode HTML entities:
+        // - Numeric entities: &#39; → '
+        // - Hex entities: &#x27; → '
+        // - Named entities: &amp; → &
+        //
+        // This prevents broken entities like &; from appearing
+        // in the generated excerpt.
+        .replace(/&(#\d+|#x[a-f\d]+|\w+);/gi, (_, entity) => {
+            if (entity.toLowerCase().startsWith("#x")) {
+                // Hexadecimal entity, e.g. &#x27;
+                return String.fromCodePoint(parseInt(entity.slice(2), 16))
+            }
+
+            if (entity.startsWith("#")) {
+                // Decimal entity, e.g. &#39;
+                return String.fromCodePoint(parseInt(entity.slice(1), 10))
+            }
+
+            // Common named HTML entities
+            const entities = {
+                amp: "&",
+                lt: "<",
+                gt: ">",
+                quot: '"',
+                apos: "'",
+                nbsp: " ",
+            }
+
+            // Keep unknown entities unchanged
+            return entities[entity.toLowerCase()] ?? _
+        })
+
         .replace(/\p{Emoji}/gu, "") // strip emoji (Unicode property escape)
         .replace(/\s+/g, " ") // collapse whitespace
         .trim()
+
     return text.length > length ? text.slice(0, length).trimEnd() + "…" : text
 }
 
-// ── PATH REWRITER ──────────────────────────────────────────────────────────
+// ── HTML FINALIZER ─────────────────────────────────────────────────────────
 
 /**
- * Walk _site/ recursively and rewrite all live-server paths in every .html file
- * to their static equivalents:
- *   /app/themes/{themeId}/assets → /assets
- *   /app/content/images/         → /images/
+ * Strips empty HTML comments and collapses multiple blank lines down to a
+ * single newline. Intended as a lightweight post-processing pass on top of
+ * Prettier-formatted HTML, since Prettier does not remove either by design.
  *
- * This means theme authors can hardcode live paths in templates freely —
- * the build normalises them automatically.
+ * Note: only matches comments that are purely empty/whitespace (e.g.
+ * <!----> , <!-- -->). It intentionally does NOT touch conditional comments
+ * or IE-hack comments (e.g. <!--[if IE]>...<![endif]-->), since those affect
+ * rendering.
+ *
+ * @param {string} html - Formatted HTML content to clean up
+ * @returns {string} HTML with empty comments removed and blank lines collapsed
+ */
+function stripEmptyCommentsAndBlankLines(html) {
+    return html
+        .replace(/<!--\s*-->/g, "") // remove empty comments <!----> (and <!-- --> with whitespace inside)
+        .replace(/\n\s*\n+/g, "\n") // collapse multiple blank lines down to one
+}
+
+/**
+ * Formats HTML with Prettier if it is installed.
+ *
+ * If Prettier is unavailable, or formatting fails for a specific file,
+ * the original HTML is returned unchanged.
+ *
+ * @param {string} html
+ * @param {string} filePath
+ * @returns {Promise<string>}
+ */
+async function formatHtml(html, filePath) {
+    const prettierModule = await getPrettier()
+
+    if (!prettierModule) return html
+
+    try {
+        const options = (await prettierModule.resolveConfig(filePath)) ?? {}
+
+        return await prettierModule.format(html, {
+            ...options,
+            parser: "html",
+        })
+    } catch (err) {
+        console.warn(`Prettier failed for ${filePath}: ${err.message}`)
+        return html
+    }
+}
+
+/**
+ * Finalize all generated HTML under the output directory.
+ *
+ * This performs one-time setup for the finalization pass by checking whether
+ * Prettier is available, warning once if it is not, and then recursively
+ * processing every HTML file.
  *
  * @param {string} dir      Root directory to walk (typically PATHS.site)
  * @param {string} themeId  Active theme ID
+ * @returns {Promise<boolean>} Whether Prettier was available and used
  */
-async function rewriteStaticPaths(dir, themeId) {
-    const { readFile, writeFile } = await import("fs/promises")
+async function finalizeHtmlOutput(dir, themeId) {
+    // Detect Prettier once so we only emit the warning a single time.
+    const prettierAvailable = Boolean(await getPrettier())
+
+    if (!prettierAvailable) {
+        warnPrettierMissingOnce()
+    }
+
+    // Recursively process every generated HTML file.
+    await walkAndFinalize(dir, themeId)
+
+    return prettierAvailable
+}
+
+/**
+ * Walk a directory recursively and, for every .html file, in a single
+ * read/write pass:
+ *   1. Rewrite live-server paths to their static equivalents:
+ *        /app/themes/{themeId}/assets → /assets
+ *        /app/content/images/         → /images/
+ *   2. Format the result with Prettier if available
+ *   3. Strip empty HTML comments and collapse blank lines
+ *
+ * This keeps theme templates free to use live-server paths while ensuring the
+ * generated static output is consistently formatted and cleaned up without
+ * requiring multiple passes over the output directory.
+ *
+ * @param {string} dir      Directory to process recursively
+ * @param {string} themeId  Active theme ID
+ * @returns {Promise<void>}
+ */
+async function walkAndFinalize(dir, themeId) {
     const entries = await readdir(dir, { withFileTypes: true })
 
     for (const entry of entries) {
         const fullPath = join(dir, entry.name)
+
         if (entry.isDirectory()) {
-            await rewriteStaticPaths(fullPath, themeId)
-        } else if (entry.name.endsWith(".html")) {
-            let html = await readFile(fullPath, "utf-8")
-            html = html.replaceAll(`/app/themes/${themeId}/assets`, "/assets")
-            html = html.replaceAll("/app/content/images/", "/images/")
-            await writeFile(fullPath, html, "utf-8")
+            await walkAndFinalize(fullPath, themeId)
+            continue
         }
+
+        if (!entry.name.endsWith(".html")) continue
+
+        let html = await readFile(fullPath, "utf-8")
+
+        // 1. Rewrite live-server paths to their static equivalents.
+        html = html.replaceAll(`/app/themes/${themeId}/assets`, "/assets")
+        html = html.replaceAll("/app/content/images/", "/images/")
+
+        // 2. Format with Prettier if available.
+        html = await formatHtml(html, fullPath)
+
+        // 3. Strip empty comments and collapse blank lines.
+        html = stripEmptyCommentsAndBlankLines(html)
+
+        await writeFile(fullPath, html, "utf-8")
     }
 }
 
@@ -774,7 +1024,6 @@ async function generateSitemap(pages, posts, settings) {
 ${urls.join("\n")}
 </urlset>\n`
 
-    const { writeFile } = await import("fs/promises")
     await writeFile(join(PATHS.site, "sitemap.xml"), xml, "utf-8")
 }
 
@@ -813,7 +1062,6 @@ ${items.join("\n")}
   </channel>
 </rss>\n`
 
-    const { writeFile } = await import("fs/promises")
     await writeFile(join(PATHS.site, "rss.xml"), xml, "utf-8")
 }
 
@@ -823,6 +1071,5 @@ async function generateRobots(settings) {
     const base = settings.url.replace(/\/$/, "")
     const txt = `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`
 
-    const { writeFile } = await import("fs/promises")
     await writeFile(join(PATHS.site, "robots.txt"), txt, "utf-8")
 }
