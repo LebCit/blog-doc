@@ -21,11 +21,11 @@
         </li>
         {{/if}}
 
-        <!-- Dynamic Markup Separator -->
+        <!---->
 
         {{#if pagination.hasPrev}}
         <!-- Newer Posts (only if there's a previous page) -->
-        <li>            
+        <li>
             <a class="button-default next" href="{{pagination.prevPageHref}}" aria-label="Newer Posts">
                 <span aria-hidden="true">Newer Posts</span>
                 <span class="hidden">Go to newer posts</span>
@@ -41,9 +41,10 @@
         </li>
         {{/if}}
 
-        <!-- Posts navigation: previous and next -->
+        <!---->
 
         {{#if prevPost}}
+        <!-- Posts navigation: previous and next -->
         <!-- Previous Post Link (only if there's a previous post) -->
         <li>
             <a class="post-link prev" role="button" href="/blog/{{prevPost.slug}}" aria-label="Go to the previous post">
@@ -53,7 +54,7 @@
         </li>
         {{/if}}
 
-        <!--Dynamic Markup Separator-->
+        <!---->
 
         {{#if nextPost}}
         <!-- Next Post Link (only if there's a next post) -->

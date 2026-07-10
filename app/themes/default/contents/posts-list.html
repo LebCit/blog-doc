@@ -5,8 +5,9 @@
 {{#each posts}}
 <div class="{{ altClass | next }}">
     <div class="meta">
-        <!--Display the featured image if any, otherwise fallback to a default one-->
+        <!---->
         {{#if featured_image}}
+        <!--Display the featured image if set-->
         <div class="photo" style="background-image: url({{featured_image}})"></div>
         {{/if}}
 

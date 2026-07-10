@@ -12,12 +12,13 @@
         content="{{ taxonomyType == `category` ? categoryName + `posts list` : tagName + `posts list` }}"
     />
     {{#else}}
-    <!-- notFoundRoute — 404 -->
+    <!-- notFoundRoute — 404 page description -->
     <meta name="description" content="{{description}}" />
     {{/if}}
 
-    <!--Site icon-->
+    <!---->
     {{#if site.icon}}
+    <!--Site icon-->
     <link rel="icon" href="{{site.icon}}" />
     {{/if}}
 
@@ -31,7 +32,7 @@
     {{#elseif taxonomyRoute}}
     <title>{{ taxonomyType == "category" ? categoryName : tagName }} | {{ site.title }}</title>
     {{#else}}
-    <!-- notFoundRoute — 404 -->
+    <!-- notFoundRoute — 404 page title -->
     <title>{{ title }} | {{ site.title }}</title>
     {{/if}}
 
@@ -41,6 +42,10 @@
     <link rel="stylesheet" href="{{theme.assetsUrl}}/vendors/atom-one-dark.min.css" />
     {{/if}}
 
-    <!--Custom head code-->
-    {{#if site.headerCode}}{{site.headerCode}}{{/if}}
+    <!---->
+    {{#if site.headerCode}}
+    <!--Start custom head code-->
+    {{site.headerCode}}
+    <!--End custom head code-->
+    {{/if}}
 </head>

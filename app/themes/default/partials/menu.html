@@ -5,10 +5,10 @@
 <nav id="menu" class="menu">
     <div class="menu-heading">{{site.title}}</div>
 
-    {{#if menus | length}}
+    {{#if menus["default-main"]}}
     <ul class="menu-list">
         {{#each menus["default-main"]}}
-        <li class="menu-item {{children ? `has-submenu` : ``}} {{class}}">
+        <li class="menu-item {{children ? `has-submenu` : ``}}">
             <a href="{{url}}">
                 <i></i>
                 {{label}}
