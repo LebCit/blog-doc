@@ -52,7 +52,7 @@ registerLiveTheme(app)
 
 // ── Misc ───────────────────────────────────────────────────────────────────
 app.get("/health", (req, res) => {
-    res.json({ status: "ok", app: "Blog-Doc", version: "4.1.0" })
+    res.json({ status: "ok", app: "Blog-Doc", version: "4.2.0" })
 })
 
 app.notFound(async (req, res) => {
