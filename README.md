@@ -60,6 +60,18 @@ Then open your browser:
 
 Create your own content through the admin interface.
 
+### Who can connect
+
+Blog-Doc listens on `127.0.0.1`: only your computer can open it. The admin has no login, so it is never available from another device.
+
+To preview the live site on another device on the same network (a phone on your Wi-Fi), start it with:
+
+```bash
+npm start -- --host 0.0.0.0
+```
+
+or set `HOST=0.0.0.0` in a `.env` file. The site is then visible at `http://<your-computer's-ip>:3000`; the admin still answers only on your computer.
+
 ---
 
 ## Updating
