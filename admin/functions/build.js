@@ -883,12 +883,21 @@ function plainTextExcerpt(body, length = 200) {
  * rendering.
  *
  * @param {string} html - Formatted HTML content to clean up
- * @returns {string} HTML with empty comments removed and blank lines collapsed
+ * @returns {string} HTML with empty comments removed and blank lines removed (except inside <pre> and <textarea>)
  */
 function stripEmptyCommentsAndBlankLines(html) {
+    // <pre> and <textarea> keep their content as written: their blank lines
+    // are part of it (code samples).
     return html
-        .replace(/<!--\s*-->/g, "") // remove empty comments <!----> (and <!-- --> with whitespace inside)
-        .replace(/\n\s*\n+/g, "\n") // collapse multiple blank lines down to one
+        .split(/(<pre[\s>][\s\S]*?<\/pre>|<textarea[\s>][\s\S]*?<\/textarea>)/i)
+        .map((part, i) =>
+            i % 2 === 1
+                ? part
+                : part
+                      .replace(/<!--\s*-->/g, "") // remove empty comments <!----> (and <!-- --> with whitespace inside)
+                      .replace(/\n\s*\n+/g, "\n"), // remove blank lines
+        )
+        .join("")
 }
 
 /**
