@@ -6,6 +6,7 @@
  * @param {import("litenode").LiteNode} router
  */
 
+import { randomUUID } from "crypto"
 import { getMenus, saveMenus, getActiveTheme, getTheme } from "../functions/data.js"
 
 /**
@@ -31,10 +32,34 @@ function validateMenuItems(items, depth = 0) {
     return null
 }
 
+/**
+ * Returns a copy of a menu in which every item has a unique id.
+ * The menu editor addresses items by id; a hand-written menus.json often has
+ * none, and then every item rendered as data-id="undefined" and could not be
+ * edited, moved or removed. The ids are saved with the next "Save Menus".
+ *
+ * @param {Array} items
+ * @param {Set<string>} [seen] ids already used in this menu
+ * @returns {Array}
+ */
+function withItemIds(items, seen = new Set()) {
+    if (!Array.isArray(items)) return items
+    return items.map((item) => {
+        if (typeof item !== "object" || item === null || Array.isArray(item)) return item
+        const { id, ...rest } = item
+        const unique = typeof id === "string" && id && !seen.has(id) ? id : randomUUID()
+        seen.add(unique)
+        const copy = { id: unique, ...rest }
+        if (Array.isArray(item.children)) copy.children = withItemIds(item.children, seen)
+        return copy
+    })
+}
+
 export function registerMenuRoutes(router) {
     router.get("/menus", async (req, res) => {
         try {
-            const [menus, themeId] = await Promise.all([getMenus(), getActiveTheme()])
+            const [stored, themeId] = await Promise.all([getMenus(), getActiveTheme()])
+            const menus = Object.fromEntries(Object.entries(stored).map(([name, items]) => [name, withItemIds(items)]))
             const theme = await getTheme(themeId)
             res.json({ menus, supportedMenus: theme?.menus || [] })
         } catch (err) {
