@@ -8,6 +8,7 @@
  */
 
 import { LiteNode } from "litenode"
+import http from "http"
 import { existsSync } from "fs"
 import { copyFile, mkdir } from "fs/promises"
 import { dirname } from "path"
@@ -24,6 +25,7 @@ import { registerAdminUIRoutes } from "./admin/routes/admin-ui-routes.js"
 import { registerThemeRoutes as registerLiveTheme } from "./admin/routes/theme-routes.js"
 import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
 import { adminGuard } from "./admin/functions/admin-guard.js"
+import { getHost, isLoopback } from "./admin/functions/server-host.js"
 
 const app = new LiteNode("./", "./")
 app.loadEnv()
@@ -108,7 +110,19 @@ async function ensureDefaultsFiles() {
 await ensureDefaultsFiles()
 
 const port = app.getEnv("PORT", 3000)
-app.startServer(port)
+// 127.0.0.1 by default: only this machine can connect. --host / HOST to change it.
+const host = getHost(process.argv.slice(2), process.env)
+const server = app.startServer(port, host)
+
+// LiteNode < 4.8.0 ignores the host and listens on every interface: refuse to run.
+if (!(server instanceof http.Server)) {
+    console.error("\n  Blog-Doc needs LiteNode 4.8.0 or later (startServer host). Run: npm install\n")
+    process.exit(1)
+}
 
 console.log(`\n  Site  →  http://localhost:${port}`)
 console.log(`  Admin →  http://localhost:${port}/admin\n`)
+if (!isLoopback(host)) {
+    console.warn(`  Listening on ${host}: the live site is visible to your network.`)
+    console.warn("  The admin stays available from this computer only.\n")
+}

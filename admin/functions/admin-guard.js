@@ -3,6 +3,9 @@
  *
  * Blocks requests to /admin and /admin/api that do not come from the admin itself.
  *
+ *   0. The connection must come from this machine (loopback socket address).
+ *      Blog-Doc has no login yet, so even when the live site is shown to the
+ *      network (--host 0.0.0.0), nobody else may use the admin.
  *   1. Host must be a loopback name (localhost, 127.0.0.1, [::1]). A web page that
  *      re-points its own domain at 127.0.0.1 (DNS rebinding) sends its own domain
  *      as Host, so it is rejected, for reads as well as writes.
@@ -17,6 +20,8 @@
  * Registration (index.js): passed as a route middleware to app.nest() and
  * app.merge(), so a rejected request never reaches the route handler.
  */
+
+import { isLoopback } from "./server-host.js"
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"])
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
@@ -34,10 +39,14 @@ function parseUrl(value) {
 
 /**
  * Decide whether an admin request is allowed.
- * @param {{ method: string, url: string, headers: Record<string, string|undefined> }} req
+ * @param {{ method: string, url: string, headers: Record<string, string|undefined>, socket?: { remoteAddress?: string } }} req
  * @returns {{ status: number, error: string } | null} null when allowed
  */
 export function checkAdminRequest(req) {
+    if (!isLoopback(req.socket?.remoteAddress)) {
+        return { status: 403, error: "The admin is only available from the computer Blog-Doc runs on" }
+    }
+
     const host = req.headers.host
     const hostUrl = host ? parseUrl(`http://${host}`) : null
     if (!hostUrl || !LOOPBACK_HOSTNAMES.has(hostUrl.hostname)) {
