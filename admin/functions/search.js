@@ -66,12 +66,13 @@ async function loadPublished(type) {
  * Walks the page parent chain to build the full URL path for a given page.
  *
  * For a grandchild page the result would be "root-slug/child-slug/grandchild-slug".
- * The caller is responsible for prepending the site base URL and appending a
- * trailing slash.
+ * As in resolvePageHierarchy() (site-data.js), a chain whose top page is not a
+ * root page lives under /pages: "pages/docs/api".
+ * The caller is responsible for prepending the site base URL.
  *
  * @param {string} slug - The slug of the page to resolve.
  * @param {Map<string, {slug: string, frontmatter: object}>} pageMap - All published pages keyed by slug.
- * @returns {string} The joined path segments, e.g. "about/team/leadership".
+ * @returns {string} The joined path segments, e.g. "about/team/leadership" or "pages/docs/api".
  */
 function getPagePath(slug, pageMap) {
     const parts = []
@@ -89,7 +90,8 @@ function getPagePath(slug, pageMap) {
         current = parentSlug ? pageMap.get(parentSlug) : undefined
     }
 
-    return parts.join("/")
+    const top = pageMap.get(parts[0])
+    return (top?.frontmatter.root ? "" : "pages/") + parts.join("/")
 }
 
 export async function buildSearchIndex() {
