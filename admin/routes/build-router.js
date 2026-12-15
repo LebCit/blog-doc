@@ -7,11 +7,27 @@
 
 import { build } from "../functions/build.js"
 import { existsSync } from "fs"
-import AdmZip from "adm-zip"
+import { readdir, readFile, stat } from "fs/promises"
+import { join } from "path"
+import { ZipWriter } from "../functions/safe-zip.js"
 import { PATHS } from "../functions/data.js"
 
 // Store the last build result in memory for the status endpoint
 let lastBuild = null
+
+/**
+ * Add every regular file under dir to the zip, under zipDir.
+ * Symlinks are skipped: _site is written by the build and has none.
+ */
+async function addFolder(zip, dir, zipDir) {
+    zip.addDirectory(zipDir)
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        const name = `${zipDir}/${entry.name}`
+        if (entry.isDirectory()) await addFolder(zip, full, name)
+        else if (entry.isFile()) zip.addFile(name, await readFile(full), { mtime: (await stat(full)).mtime })
+    }
+}
 
 export function registerBuildRoutes(router) {
     router.post("/build", async (req, res) => {
@@ -41,8 +57,8 @@ export function registerBuildRoutes(router) {
             return res.status(404).json({ error: "No build found. Run Build Site first." })
         }
         try {
-            const zip = new AdmZip()
-            zip.addLocalFolder(PATHS.site, "_site")
+            const zip = new ZipWriter()
+            await addFolder(zip, PATHS.site, "_site")
             const buffer = zip.toBuffer()
             const filename = `blog-doc-site-${new Date().toISOString().slice(0, 10)}.zip`
             res.setHeader("Content-Type", "application/zip")

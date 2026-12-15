@@ -12,8 +12,8 @@
 import { existsSync } from "fs"
 import { rm } from "fs/promises"
 import { join } from "path"
-import AdmZip from "adm-zip"
-import { PATHS, listThemes, getTheme, getActiveTheme, setActiveTheme, ensureDir } from "../functions/data.js"
+import { SafeZip, ZipError } from "../functions/safe-zip.js"
+import { PATHS, listThemes, getTheme, getActiveTheme, setActiveTheme } from "../functions/data.js"
 
 // ── Marketplace manifest cache ────────────────────────────────────────────────
 // Codeberg raw manifest URL. The manifest is a JSON array of theme objects.
@@ -23,56 +23,60 @@ const CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
 let manifestCache = null // { fetchedAt: Date, themes: [], updates: [] }
 
 // ── Shared ZIP extraction helper ──────────────────────────────────────────────
-async function extractAndInstallZip(buffer) {
-    const zip = new AdmZip(buffer)
-    const entries = zip.getEntries()
+// A theme is small: these limits stop a hostile zip long before memory runs out.
+const MiB = 1024 * 1024
+const THEME_ZIP_LIMITS = { maxArchiveSize: 50 * MiB, maxEntrySize: 50 * MiB, maxTotalSize: 200 * MiB, maxEntries: 5000 }
 
-    const manifestEntry = entries.find((e) => e.entryName === "theme.json" || e.entryName.endsWith("/theme.json"))
-    if (!manifestEntry) throw Object.assign(new Error("Invalid theme: missing theme.json"), { status: 400 })
+const badTheme = (message) => Object.assign(new Error(message), { status: 400 })
+
+async function extractAndInstallZip(buffer) {
+    // SafeZip validates the whole archive here: unsafe paths (zip slip), sizes,
+    // structure. Any problem is the theme's fault, so it is a 400.
+    let zip
+    try {
+        zip = new SafeZip(buffer, { limits: THEME_ZIP_LIMITS })
+    } catch (err) {
+        if (err instanceof ZipError) throw badTheme(`Invalid theme zip: ${err.message}`)
+        throw err
+    }
+    const entries = zip.entries
+
+    const manifestEntry = entries.find((e) => !e.isDirectory && (e.name === "theme.json" || e.name.endsWith("/theme.json")))
+    if (!manifestEntry) throw badTheme("Invalid theme: missing theme.json")
 
     let manifest
     try {
-        manifest = JSON.parse(manifestEntry.getData().toString("utf-8"))
-    } catch {
-        throw Object.assign(new Error("Invalid theme: theme.json is not valid JSON"), { status: 400 })
+        manifest = JSON.parse(zip.readAsText(manifestEntry))
+    } catch (err) {
+        if (err instanceof ZipError) throw badTheme(`Invalid theme zip: ${err.message}`)
+        throw badTheme("Invalid theme: theme.json is not valid JSON")
     }
 
     for (const field of ["name", "id", "version"]) {
-        if (!manifest[field])
-            throw Object.assign(new Error(`Invalid theme: missing "${field}" in theme.json`), { status: 400 })
+        if (!manifest[field]) throw badTheme(`Invalid theme: missing "${field}" in theme.json`)
     }
 
     const themeId = String(manifest.id)
         .toLowerCase()
         .replace(/[^a-z0-9-]/g, "-")
     const themePath = join(PATHS.themes, themeId)
-    const prefix = manifestEntry.entryName === "theme.json" ? "" : manifestEntry.entryName.replace("theme.json", "")
+    // "my-theme-main/theme.json" → "my-theme-main/"; "theme.json" → ""
+    const prefix = manifestEntry.name.slice(0, -"theme.json".length)
 
     // Validate required templates exist inside the ZIP before touching disk
     const REQUIRED_TEMPLATES = ["templates/home.html", "templates/404.html"]
     for (const tpl of REQUIRED_TEMPLATES) {
-        const expectedEntry = prefix ? `${prefix}${tpl}` : tpl
-        const found = entries.some((e) => e.entryName === expectedEntry)
-        if (!found) {
-            throw Object.assign(new Error(`Invalid theme: missing required template "${tpl}"`), { status: 400 })
+        if (!entries.some((e) => e.name === `${prefix}${tpl}`)) {
+            throw badTheme(`Invalid theme: missing required template "${tpl}"`)
         }
     }
 
-    await ensureDir(themePath)
-
-    for (const entry of entries) {
-        if (entry.isDirectory) continue
-        const rel = prefix
-            ? entry.entryName.startsWith(prefix)
-                ? entry.entryName.slice(prefix.length)
-                : null
-            : entry.entryName
-        if (!rel) continue
-        const parts = rel.split("/")
-        const dir = parts.slice(0, -1).join("/")
-        const outDir = dir ? join(themePath, dir) : themePath
-        await ensureDir(outDir)
-        zip.extractEntryTo(entry, outDir, false, true)
+    // Every file is decompressed and verified before the first one is written.
+    try {
+        zip.extractAllTo(themePath, { overwrite: true, stripPrefix: prefix })
+    } catch (err) {
+        if (err instanceof ZipError) throw badTheme(`Invalid theme zip: ${err.message}`)
+        throw err
     }
 
     return { themeId, name: manifest.name }
