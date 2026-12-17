@@ -21,6 +21,7 @@ import { extractHeadings } from "./markdown.js"
 
 function markdownToText(md) {
     return md
+        .replace(/^(#{1,6}[ \t].*?)[ \t]*\{[ \t]*#[^{}\n]+\}[ \t]*$/gm, "$1") // ## Title {#id} → ## Title
         .replace(/```[\s\S]*?```/g, " ")
         .replace(/`[^`]+`/g, " ")
         .replace(/!\[.*?\]\(.*?\)/g, " ")
