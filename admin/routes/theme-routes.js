@@ -277,6 +277,7 @@ export function registerThemeRoutes(app) {
     // URL strategy:
     //
     //   /pages/:slug          → depth-1 non-root pages (no parent, no root flag)
+    //   /pages/:l2/:l3(/:l4)  → their children and grandchildren
     //   /:l1/:l2              → depth-2 pages whose root ancestor is root:true
     //   /:l1/:l2/:l3          → depth-3 pages whose root ancestor is root:true
     //
@@ -332,6 +333,10 @@ export function registerThemeRoutes(app) {
     }
 
     app.get("/pages/:slug", noTrailingSlash, pagesByPath)
+    // Registered explicitly: LiteNode does not fall back from the static "pages"
+    // segment to /:l1/:l2/:l3, and a grandchild here has four segments.
+    app.get("/pages/:l2/:l3", noTrailingSlash, pagesByPath)
+    app.get("/pages/:l2/:l3/:l4", noTrailingSlash, pagesByPath)
     app.get("/:l1/:l2", noTrailingSlash, pagesByPath)
     app.get("/:l1/:l2/:l3", noTrailingSlash, pagesByPath)
 
