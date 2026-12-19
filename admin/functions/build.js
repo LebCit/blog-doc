@@ -16,7 +16,7 @@
  */
 
 import { LiteNode } from "litenode"
-import { marked } from "marked"
+import { renderMarkdown } from "./markdown.js"
 import { rm, copyFile, readdir, readFile, writeFile } from "fs/promises"
 import { existsSync } from "fs"
 import { join } from "path"
@@ -296,7 +296,7 @@ async function loadContent(type) {
 // ── PAGE RENDERER ──────────────────────────────────────────────────────────
 
 async function renderPage(renderer, page, allPages, siteData, themePath, themeId, buildOpts) {
-    const html_content = marked.parse(page.body)
+    const html_content = renderMarkdown(page.body)
     const template = resolveTemplate(themePath, ["page.html", "content.html"])
 
     if (page.frontmatter.root === true) {
@@ -367,7 +367,7 @@ async function renderPost(renderer, post, allPosts, siteData, themePath, themeId
     const template = resolveTemplate(themePath, ["post.html", "content.html"])
     if (!existsSync(template)) return
 
-    const html_content = marked.parse(post.body)
+    const html_content = renderMarkdown(post.body)
     const outPath = join(PATHS.site, "blog", post.slug, "index.html")
 
     await ensureDir(join(PATHS.site, "blog", post.slug))
@@ -826,7 +826,7 @@ function normalizePost(frontmatter, slug, excerpt) {
  * @returns {string}
  */
 function plainTextExcerpt(body, length = 200) {
-    const html = marked.parse(body)
+    const html = renderMarkdown(body)
 
     const text = html
         .replace(/<[^>]+>/g, " ") // strip HTML tags

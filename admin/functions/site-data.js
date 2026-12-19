@@ -4,7 +4,7 @@
  * Consumed by both the live theme router (res.render) and the build engine (renderToFile).
  */
 
-import { marked } from "marked"
+import { renderMarkdown } from "./markdown.js"
 import { readdir } from "fs/promises"
 import { existsSync } from "fs"
 import { join } from "path"
@@ -201,7 +201,7 @@ export function pageData(siteData, page, allPages = [], { isGenerateStatic = fal
             grandchild: hierarchy.depth === 3, // true for 3rd-level pages
             ancestors: hierarchy.ancestors, // [{slug, title, url}, …] for breadcrumbs
         },
-        html_content: marked.parse(page.body),
+        html_content: renderMarkdown(page.body),
         pageRoute: true,
         contentRoute: true,
         fileType: "page",
@@ -258,7 +258,7 @@ export function postData(siteData, post, allPosts = [], { isGenerateStatic = fal
               }
             : null,
         relatedPosts: relatedPosts.length ? relatedPosts : null,
-        html_content: marked.parse(post.body),
+        html_content: renderMarkdown(post.body),
         postRoute: true,
         contentRoute: true,
         fileType: "post",
@@ -497,7 +497,7 @@ function normalizePost(frontmatter, slug, excerpt) {
  * @returns {string}
  */
 function plainTextExcerpt(body, length = 200) {
-    const html = marked.parse(body)
+    const html = renderMarkdown(body)
     const text = html
         .replace(/<[^>]+>/g, " ") // strip tags
         .replace(/&[a-z]+;/gi, " ") // strip HTML entities

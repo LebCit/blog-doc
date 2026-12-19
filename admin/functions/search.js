@@ -2,12 +2,19 @@
  * search.js
  * Builds app/data/search.json from all published pages and posts.
  * Called at server start and on every build.
+ *
+ * Each entry has:
+ *   body      first 300 characters of plain text (for display; unchanged)
+ *   content   the whole plain text, inline code included, code blocks left out
+ *   headings  h2 and h3 as { level, text, id }: link a result to `${url}#${id}`
+ * The file is written minified: it is fetched by the browser.
  */
 
 import { writeFile, readdir } from "fs/promises"
 import { existsSync } from "fs"
 import { join } from "path"
 import { PATHS, getSettings, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
+import { extractHeadings } from "./markdown.js"
 
 function markdownToText(md) {
     return md
@@ -21,6 +28,21 @@ function markdownToText(md) {
         .replace(/^\s*\d+\.\s+/gm, "")
         .replace(/\s+/g, " ")
         .trim()
+}
+
+/**
+ * The whole searchable text of a page: like markdownToText(), but inline code
+ * (`startServer`, `--host`) is kept, because on a docs site that is what people
+ * search for. Fenced code blocks stay out: they would grow the index by about a
+ * third for little gain.
+ */
+function markdownToSearchText(md) {
+    return markdownToText(md.replace(/```[\s\S]*?```/g, " ").replace(/`([^`]+)`/g, "$1").replace(/<[^>]+>/g, " "))
+}
+
+/** h2 and h3 only: enough to land on a section, small enough for the index. */
+function searchHeadings(md) {
+    return extractHeadings(md).filter((h) => h.level === 2 || h.level === 3)
 }
 
 async function loadPublished(type) {
@@ -44,12 +66,13 @@ async function loadPublished(type) {
  * Walks the page parent chain to build the full URL path for a given page.
  *
  * For a grandchild page the result would be "root-slug/child-slug/grandchild-slug".
- * The caller is responsible for prepending the site base URL and appending a
- * trailing slash.
+ * As in resolvePageHierarchy() (site-data.js), a chain whose top page is not a
+ * root page lives under /pages: "pages/docs/api".
+ * The caller is responsible for prepending the site base URL.
  *
  * @param {string} slug - The slug of the page to resolve.
  * @param {Map<string, {slug: string, frontmatter: object}>} pageMap - All published pages keyed by slug.
- * @returns {string} The joined path segments, e.g. "about/team/leadership".
+ * @returns {string} The joined path segments, e.g. "about/team/leadership" or "pages/docs/api".
  */
 function getPagePath(slug, pageMap) {
     const parts = []
@@ -67,7 +90,8 @@ function getPagePath(slug, pageMap) {
         current = parentSlug ? pageMap.get(parentSlug) : undefined
     }
 
-    return parts.join("/")
+    const top = pageMap.get(parts[0])
+    return (top?.frontmatter.root ? "" : "pages/") + parts.join("/")
 }
 
 export async function buildSearchIndex() {
@@ -84,6 +108,8 @@ export async function buildSearchIndex() {
             description: frontmatter.description || "",
             url: `${base}/${getPagePath(slug, pageMap)}`,
             body: markdownToText(body).slice(0, 300),
+            content: markdownToSearchText(body),
+            headings: searchHeadings(body),
         })
     }
 
@@ -98,10 +124,12 @@ export async function buildSearchIndex() {
             category: frontmatter.category || "",
             tags: frontmatter.tags || [],
             body: markdownToText(body).slice(0, 300),
+            content: markdownToSearchText(body),
+            headings: searchHeadings(body),
         })
     }
 
-    await writeFile(join(PATHS.data, "search.json"), JSON.stringify(index, null, 2), "utf-8")
+    await writeFile(join(PATHS.data, "search.json"), JSON.stringify(index), "utf-8")
     console.log(`  Search index → ${index.length} entries`)
 
     return index
