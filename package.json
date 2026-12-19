@@ -44,7 +44,6 @@
     },
     "homepage": "https://blog-doc.pages.dev/",
     "dependencies": {
-        "adm-zip": "^0.6.0",
         "litenode": "^4.7.1",
         "marked": "^18.0.6"
     },
