@@ -4,6 +4,9 @@
  * Called at server start and on every build.
  *
  * Each entry has:
+ *   url       root-relative, as the site links it (/guide, /pages/docs/api,
+ *             /blog/hello): it works on the live site, in _site and on any
+ *             domain the site is deployed to
  *   body      first 300 characters of plain text (for display; unchanged)
  *   content   the whole plain text, inline code included, code blocks left out
  *   headings  h2 and h3 as { level, text, id }: link a result to `${url}#${id}`
@@ -13,11 +16,12 @@
 import { writeFile, readdir } from "fs/promises"
 import { existsSync } from "fs"
 import { join } from "path"
-import { PATHS, getSettings, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
+import { PATHS, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
 import { extractHeadings } from "./markdown.js"
 
 function markdownToText(md) {
     return md
+        .replace(/^(#{1,6}[ \t].*?)[ \t]*\{[ \t]*#[^{}\n]+\}[ \t]*$/gm, "$1") // ## Title {#id} → ## Title
         .replace(/```[\s\S]*?```/g, " ")
         .replace(/`[^`]+`/g, " ")
         .replace(/!\[.*?\]\(.*?\)/g, " ")
@@ -68,7 +72,7 @@ async function loadPublished(type) {
  * For a grandchild page the result would be "root-slug/child-slug/grandchild-slug".
  * As in resolvePageHierarchy() (site-data.js), a chain whose top page is not a
  * root page lives under /pages: "pages/docs/api".
- * The caller is responsible for prepending the site base URL.
+ * The caller adds the leading "/".
  *
  * @param {string} slug - The slug of the page to resolve.
  * @param {Map<string, {slug: string, frontmatter: object}>} pageMap - All published pages keyed by slug.
@@ -95,9 +99,8 @@ function getPagePath(slug, pageMap) {
 }
 
 export async function buildSearchIndex() {
-    const [settings, pages, posts] = await Promise.all([getSettings(), loadPublished("pages"), loadPublished("posts")])
+    const [pages, posts] = await Promise.all([loadPublished("pages"), loadPublished("posts")])
 
-    const base = settings.url.replace(/\/$/, "")
     const index = []
     const pageMap = new Map(pages.map((page) => [page.slug, page]))
 
@@ -106,7 +109,7 @@ export async function buildSearchIndex() {
             type: "page",
             title: frontmatter.title || slug,
             description: frontmatter.description || "",
-            url: `${base}/${getPagePath(slug, pageMap)}`,
+            url: `/${getPagePath(slug, pageMap)}`,
             body: markdownToText(body).slice(0, 300),
             content: markdownToSearchText(body),
             headings: searchHeadings(body),
@@ -119,7 +122,7 @@ export async function buildSearchIndex() {
             title: frontmatter.title || slug,
             subtitle: frontmatter.subtitle || "",
             description: frontmatter.description || "",
-            url: `${base}/blog/${slug}/`,
+            url: `/blog/${slug}`,
             date: frontmatter.date || "",
             category: frontmatter.category || "",
             tags: frontmatter.tags || [],
