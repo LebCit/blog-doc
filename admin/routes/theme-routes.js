@@ -340,12 +340,11 @@ export function registerThemeRoutes(app) {
     app.get("/:l1/:l2", noTrailingSlash, pagesByPath)
     app.get("/:l1/:l2/:l3", noTrailingSlash, pagesByPath)
 
-    // ── DATA FILES ─────────────────────────────────────────────────────────────
-    // Serves app/data/*.json at /data/:file for live theme development
-    app.get("/data/:file", noTrailingSlash, (req, res) => {
-        const { file } = req.params
-        if (!file.endsWith(".json")) return res.status(404).end("Not found")
-        const filePath = join(PATHS.data, file)
+    // ── SEARCH INDEX ───────────────────────────────────────────────────────
+    // The only file of app/data/ that the build publishes, so the only one
+    // served under /data/.
+    app.get("/data/search.json", noTrailingSlash, (req, res) => {
+        const filePath = join(PATHS.data, "search.json")
         if (!existsSync(filePath)) return res.status(404).end("Not found")
         res.sendFile(filePath)
     })
