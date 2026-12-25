@@ -23,7 +23,7 @@ import { join } from "path"
 
 import { PATHS, ensureDir, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
 import { buildSearchIndex } from "./search.js"
-import { assembleSiteData, resolvePageHierarchy } from "./site-data.js"
+import { assembleSiteData, resolvePageHierarchy, resolveTemplate } from "./site-data.js"
 
 /**
  * Cached Prettier module.
@@ -365,7 +365,7 @@ async function renderPage(renderer, page, allPages, siteData, themePath, themeId
 
 async function renderPost(renderer, post, allPosts, siteData, themePath, themeId, buildOpts) {
     const template = resolveTemplate(themePath, ["post.html", "content.html"])
-    if (!existsSync(template)) return
+    if (!template) return
 
     const html_content = renderMarkdown(post.body)
     const outPath = join(PATHS.site, "blog", post.slug, "index.html")
@@ -426,7 +426,7 @@ async function renderPost(renderer, post, allPosts, siteData, themePath, themeId
 
 async function renderBlogIndex(renderer, posts, settings, siteData, themePath, themeId, buildOpts) {
     const template = resolveTemplate(themePath, "blog.html")
-    if (!existsSync(template)) return
+    if (!template) return
 
     const perPage = settings.postsPerPage || 5
     const totalPages = Math.ceil(posts.length / perPage) || 1
@@ -469,7 +469,7 @@ async function renderBlogIndex(renderer, posts, settings, siteData, themePath, t
 async function renderNotFound(renderer, siteData, themePath, buildOpts) {
     const template = resolveTemplate(themePath, "404.html")
 
-    if (!existsSync(template)) {
+    if (!template) {
         throw new Error(`Theme is missing required template: 404.html`)
     }
 
@@ -501,7 +501,7 @@ async function renderNotFound(renderer, siteData, themePath, buildOpts) {
  */
 async function renderTaxonomyIndexes(renderer, posts, settings, siteData, themePath, themeId, buildOpts) {
     const template = resolveTemplate(themePath, "taxonomy.html")
-    if (!existsSync(template)) return 0
+    if (!template) return 0
 
     const perPage = settings.postsPerPage || 5
     let count = 0
@@ -644,30 +644,6 @@ async function renderHome(renderer, posts, pages, settings, siteData, themePath,
         },
         join(PATHS.site, "index.html"),
     )
-}
-
-// ── TEMPLATE RESOLVER ──────────────────────────────────────────────────────
-
-/**
- * Resolve the path to a theme template.
- * Returns the theme-specific template path (used as absolute path for renderToFile).
- * Accepts either a single filename or an array of filenames as fallback options.
- * @param {string} themePath  Absolute path to the theme directory
- * @param {string} name       Template filename e.g. "page.html"
- * @returns {string|null}     Path relative to project root (for LiteNode renderToFile)
- */
-function resolveTemplate(themePath, names) {
-    const nameList = Array.isArray(names) ? names : [names]
-
-    for (const name of nameList) {
-        const candidatePath = join(themePath, "templates", name)
-
-        if (existsSync(candidatePath)) {
-            return candidatePath
-        }
-    }
-
-    return null
 }
 
 // ── PAGINATION OBJECT ──────────────────────────────────────────────────────

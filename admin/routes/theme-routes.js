@@ -45,7 +45,7 @@ import {
  */
 async function render404(res, siteData, themePath) {
     const tpl = resolveTemplate(themePath, "404.html")
-    if (existsSync(tpl)) {
+    if (tpl) {
         return res.status(404).render(tpl, notFoundData(siteData))
     }
     // Absolute fallback — theme is missing 404.html (shouldn't happen)
@@ -79,7 +79,7 @@ export function registerThemeRoutes(app) {
             const [pages, posts] = await Promise.all([loadPublishedPages(), loadPublishedPosts()])
 
             const tpl = resolveTemplate(themePath, "home.html")
-            if (!existsSync(tpl)) return render404(res, siteData, themePath)
+            if (!tpl) return render404(res, siteData, themePath)
 
             res.render(tpl, homeData(siteData, posts, pages, settings.postsPerPage || 5))
         } catch (err) {
@@ -150,7 +150,7 @@ export function registerThemeRoutes(app) {
 
             const tpl = resolveTemplate(themePath, ["post.html", "content.html"])
 
-            if (!existsSync(tpl)) return render404(res, siteData, themePath)
+            if (!tpl) return render404(res, siteData, themePath)
 
             res.render(tpl, postData(siteData, post, posts))
         } catch (err) {
@@ -313,7 +313,7 @@ export function registerThemeRoutes(app) {
             if (!matchedPage) return render404(res, siteData, themePath)
 
             const tpl = resolveTemplate(themePath, ["page.html", "content.html"])
-            if (!existsSync(tpl)) return render404(res, siteData, themePath)
+            if (!tpl) return render404(res, siteData, themePath)
 
             res.render(tpl, pageData(siteData, matchedPage, pages))
         } catch (err) {
@@ -382,7 +382,7 @@ export function registerThemeRoutes(app) {
             if (!page) return render404(res, siteData, themePath)
 
             const tpl = resolveTemplate(themePath, ["page.html", "content.html"])
-            if (!existsSync(tpl)) return render404(res, siteData, themePath)
+            if (!tpl) return render404(res, siteData, themePath)
 
             res.render(tpl, pageData(siteData, page, pages))
         } catch (err) {
