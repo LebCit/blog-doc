@@ -25,10 +25,14 @@ import { registerAdminUIRoutes } from "./admin/routes/admin-ui-routes.js"
 import { registerThemeRoutes as registerLiveTheme } from "./admin/routes/theme-routes.js"
 import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
 import { adminGuard } from "./admin/functions/admin-guard.js"
+import { staticGuard } from "./admin/functions/static-guard.js"
 import { getHost, isLoopback } from "./admin/functions/server-host.js"
 
 const app = new LiteNode("./", "./")
 app.loadEnv()
+
+// Root mode gives every project file a URL: only the public ones are served
+app.use(staticGuard)
 
 // Build search index before registering routes
 buildSearchIndex().catch((err) => console.warn("  Search index build failed:", err.message))
