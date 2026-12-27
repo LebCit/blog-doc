@@ -1240,6 +1240,19 @@ body {
 .editor-preview .markdown-alert > :last-child {
     margin-bottom: 0;
 }
+.editor-preview .footnotes {
+    margin-top: 2em;
+    font-size: 0.9em;
+}
+.editor-preview .footnotes ol {
+    padding-inline-start: 1.5em;
+}
+.editor-preview .footnote-ref {
+    line-height: 0;
+}
+.editor-preview .footnote-backref {
+    text-decoration: none;
+}
 .EasyMDEContainer .CodeMirror-scroll {
     min-height: 400px;
 }

@@ -13,6 +13,9 @@ const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }
 const EMOJI =
     /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}(?=\uFE0F|\p{Emoji_Modifier}))(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}|[\u{E0020}-\u{E007F}])*|\uFE0F?\u20E3/gu
 
+// The markers of footnotes, and the notes, which are always at the end
+const FOOTNOTES = /<sup class="footnote-ref">.*?<\/sup>|<section class="footnotes"[\s\S]*$/g
+
 /** &amp; → &, &#39; → ', &#x27; → '. Unknown entities are kept. */
 function decodeEntities(text) {
     return text.replace(/&(?:#(\d+)|#x([a-f\d]+)|(\w+));/gi, (entity, decimal, hex, name) => {
@@ -23,7 +26,7 @@ function decodeEntities(text) {
 }
 
 /**
- * The start of a Markdown body as plain text, without emojis.
+ * The start of a Markdown body as plain text, without emojis and footnotes.
  *
  * Templates print it as it is ({{ excerpt }}), so &, < and > are escaped: a post
  * that talks about `<script>` shows the word, not a script.
@@ -33,7 +36,11 @@ function decodeEntities(text) {
  * @returns {string}
  */
 export function plainTextExcerpt(body, length = 200) {
-    const text = decodeEntities(renderMarkdown(stripCalloutMarkers(body)).replace(/<[^>]+>/g, " "))
+    const text = decodeEntities(
+        renderMarkdown(stripCalloutMarkers(body))
+            .replace(FOOTNOTES, "")
+            .replace(/<[^>]+>/g, " "),
+    )
         .replace(EMOJI, "")
         .replace(/\s+/g, " ")
         .trim()

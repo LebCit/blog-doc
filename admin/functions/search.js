@@ -17,13 +17,14 @@ import { writeFile, readdir } from "fs/promises"
 import { existsSync } from "fs"
 import { join } from "path"
 import { PATHS, parseRawMarkdown, readPageFile, readPostFile } from "./data.js"
-import { extractHeadings, stripCalloutMarkers } from "./markdown.js"
+import { extractHeadings, stripCalloutMarkers, stripFootnoteMarkers } from "./markdown.js"
 
 function markdownToText(md) {
-    return stripCalloutMarkers(md)
+    const text = stripCalloutMarkers(md)
         .replace(/^(#{1,6}[ \t].*?)[ \t]*\{[ \t]*#[^{}\n]+\}[ \t]*$/gm, "$1") // ## Title {#id} → ## Title
         .replace(/```[\s\S]*?```/g, " ")
         .replace(/`[^`]+`/g, " ")
+    return stripFootnoteMarkers(text)
         .replace(/!\[.*?\]\(.*?\)/g, " ")
         .replace(/\[([^\]]+)\]\(.*?\)/g, "$1")
         .replace(/^#{1,6}\s+/gm, "")

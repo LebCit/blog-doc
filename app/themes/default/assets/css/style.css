@@ -387,6 +387,28 @@ code {
     margin-bottom: 0;
 }
 
+/* Footnotes (Text[^1]) */
+.footnote-ref {
+    line-height: 0; /* the marker does not move the lines apart */
+}
+
+.footnotes {
+    margin-top: 2.5em;
+    font-size: 0.9em;
+}
+
+.footnotes hr {
+    margin: 0 0 1em;
+}
+
+.content .footnotes li p {
+    margin: 0 0 0.5em;
+}
+
+.footnote-backref {
+    text-decoration: none;
+}
+
 /* Theme switcher */
 .theme-switch {
     position: absolute;
