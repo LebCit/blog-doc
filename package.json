@@ -44,7 +44,7 @@
     },
     "homepage": "https://blog-doc.pages.dev/",
     "dependencies": {
-        "litenode": "^4.8.0",
+        "litenode": "^4.9.0",
         "marked": "^18.4.2"
     },
     "engines": {

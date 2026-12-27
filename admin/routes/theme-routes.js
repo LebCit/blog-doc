@@ -333,9 +333,8 @@ export function registerThemeRoutes(app) {
     }
 
     app.get("/pages/:slug", noTrailingSlash, pagesByPath)
-    // Registered explicitly: LiteNode does not fall back from the static "pages"
-    // segment to /:l1/:l2/:l3, and a grandchild here has four segments.
-    app.get("/pages/:l2/:l3", noTrailingSlash, pagesByPath)
+    // A grandchild under /pages has four segments. Its parent, /pages/:l2/:l3,
+    // is served by /:l1/:l2/:l3 below.
     app.get("/pages/:l2/:l3/:l4", noTrailingSlash, pagesByPath)
     app.get("/:l1/:l2", noTrailingSlash, pagesByPath)
     app.get("/:l1/:l2/:l3", noTrailingSlash, pagesByPath)

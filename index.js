@@ -8,9 +8,9 @@
  */
 
 import { LiteNode } from "litenode"
-import http from "http"
 import { existsSync } from "fs"
 import { copyFile, mkdir } from "fs/promises"
+import { createRequire } from "module"
 import { dirname } from "path"
 
 import { buildSearchIndex } from "./admin/functions/search.js"
@@ -27,6 +27,15 @@ import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
 import { adminGuard } from "./admin/functions/admin-guard.js"
 import { staticGuard } from "./admin/functions/static-guard.js"
 import { getHost, isLoopback } from "./admin/functions/server-host.js"
+
+// The minimum in package.json, checked again here: after a "git pull" without
+// "npm install", an older LiteNode is still in node_modules.
+const MIN_LITENODE = "4.9.0"
+const { version: litenodeVersion } = createRequire(import.meta.url)("litenode/package.json")
+if (litenodeVersion.localeCompare(MIN_LITENODE, "en", { numeric: true }) < 0) {
+    console.error(`\n  Blog-Doc needs LiteNode ${MIN_LITENODE} or later, found ${litenodeVersion}. Run: npm install\n`)
+    process.exit(1)
+}
 
 const app = new LiteNode("./", "./")
 app.loadEnv()
@@ -116,13 +125,7 @@ await ensureDefaultsFiles()
 const port = app.getEnv("PORT", 3000)
 // 127.0.0.1 by default: only this machine can connect. --host / HOST to change it.
 const host = getHost(process.argv.slice(2), process.env)
-const server = app.startServer(port, host)
-
-// LiteNode < 4.8.0 ignores the host and listens on every interface: refuse to run.
-if (!(server instanceof http.Server)) {
-    console.error("\n  Blog-Doc needs LiteNode 4.8.0 or later (startServer host). Run: npm install\n")
-    process.exit(1)
-}
+app.startServer(port, host)
 
 console.log(`\n  Site  →  http://localhost:${port}`)
 console.log(`  Admin →  http://localhost:${port}/admin\n`)
