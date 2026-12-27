@@ -16,6 +16,7 @@
  */
 
 import { LiteNode } from "litenode"
+import { plainTextExcerpt } from "./excerpt.js"
 import { renderMarkdown } from "./markdown.js"
 import { rm, copyFile, readdir, readFile, writeFile } from "fs/promises"
 import { existsSync } from "fs"
@@ -787,63 +788,6 @@ function normalizePost(frontmatter, slug, excerpt) {
         ...(category ? { category: slugify(category), categoryName: category } : {}),
         ...(excerpt !== undefined ? { excerpt } : {}),
     }
-}
-
-/**
- * Produce a plain-text excerpt from a Markdown body.
- * Parses Markdown to HTML first, removes HTML tags, decodes HTML entities,
- * removes emojis, normalizes whitespace, and limits the result length.
- *
- * The HTML entity decoding step is handled manually to avoid invalid output
- * such as `&;` being produced from numeric entities like `&#39;`.
- *
- * @param {string} body     Raw Markdown string
- * @param {number} [length] Max character length (default 200)
- * @returns {string}
- */
-function plainTextExcerpt(body, length = 200) {
-    const html = renderMarkdown(body)
-
-    const text = html
-        .replace(/<[^>]+>/g, " ") // strip HTML tags
-
-        // Decode HTML entities:
-        // - Numeric entities: &#39; → '
-        // - Hex entities: &#x27; → '
-        // - Named entities: &amp; → &
-        //
-        // This prevents broken entities like &; from appearing
-        // in the generated excerpt.
-        .replace(/&(#\d+|#x[a-f\d]+|\w+);/gi, (_, entity) => {
-            if (entity.toLowerCase().startsWith("#x")) {
-                // Hexadecimal entity, e.g. &#x27;
-                return String.fromCodePoint(parseInt(entity.slice(2), 16))
-            }
-
-            if (entity.startsWith("#")) {
-                // Decimal entity, e.g. &#39;
-                return String.fromCodePoint(parseInt(entity.slice(1), 10))
-            }
-
-            // Common named HTML entities
-            const entities = {
-                amp: "&",
-                lt: "<",
-                gt: ">",
-                quot: '"',
-                apos: "'",
-                nbsp: " ",
-            }
-
-            // Keep unknown entities unchanged
-            return entities[entity.toLowerCase()] ?? _
-        })
-
-        .replace(/\p{Emoji}/gu, "") // strip emoji (Unicode property escape)
-        .replace(/\s+/g, " ") // collapse whitespace
-        .trim()
-
-    return text.length > length ? text.slice(0, length).trimEnd() + "…" : text
 }
 
 // ── HTML FINALIZER ─────────────────────────────────────────────────────────

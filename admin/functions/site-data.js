@@ -4,6 +4,7 @@
  * Consumed by both the live theme router (res.render) and the build engine (renderToFile).
  */
 
+import { plainTextExcerpt } from "./excerpt.js"
 import { renderMarkdown } from "./markdown.js"
 import { readdir } from "fs/promises"
 import { existsSync } from "fs"
@@ -484,27 +485,6 @@ function normalizePost(frontmatter, slug, excerpt) {
         ...(category ? { category: slugify(category), categoryName: category } : {}),
         ...(excerpt !== undefined ? { excerpt } : {}),
     }
-}
-
-// ── EXCERPT HELPER ─────────────────────────────────────────────────────────
-
-/**
- * Produce a plain-text excerpt from a Markdown body.
- * Parses to HTML first, then strips all tags, then trims whitespace.
- *
- * @param {string} body     Raw Markdown string
- * @param {number} [length] Max character length (default 200)
- * @returns {string}
- */
-function plainTextExcerpt(body, length = 200) {
-    const html = renderMarkdown(body)
-    const text = html
-        .replace(/<[^>]+>/g, " ") // strip tags
-        .replace(/&[a-z]+;/gi, " ") // strip HTML entities
-        .replace(/\p{Emoji}/gu, "") // strip emoji (Unicode property escape)
-        .replace(/\s+/g, " ") // collapse whitespace
-        .trim()
-    return text.length > length ? text.slice(0, length).trimEnd() + "…" : text
 }
 
 // ── PAGE HIERARCHY RESOLVER ────────────────────────────────────────────────
