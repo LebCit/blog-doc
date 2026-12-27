@@ -8,6 +8,7 @@
  */
 
 import { getSettings, getActiveTheme } from "../functions/data.js"
+import { VERSION } from "../functions/version.js"
 
 const LAYOUT = "admin/views/layout.html"
 
@@ -16,7 +17,7 @@ const LAYOUT = "admin/views/layout.html"
  */
 async function baseData() {
     const [settings, activeTheme] = await Promise.all([getSettings(), getActiveTheme()])
-    return { settings, activeTheme }
+    return { settings, activeTheme, version: VERSION }
 }
 
 // ── SVG ICON SNIPPETS (reused across topbar actions) ───────────────────────

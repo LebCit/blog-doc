@@ -27,6 +27,7 @@ import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
 import { adminGuard } from "./admin/functions/admin-guard.js"
 import { staticGuard } from "./admin/functions/static-guard.js"
 import { getHost, isLoopback } from "./admin/functions/server-host.js"
+import { VERSION } from "./admin/functions/version.js"
 
 // The minimum in package.json, checked again here: after a "git pull" without
 // "npm install", an older LiteNode is still in node_modules.
@@ -74,7 +75,7 @@ registerLiveTheme(app)
 
 // ── Misc ───────────────────────────────────────────────────────────────────
 app.get("/health", (req, res) => {
-    res.json({ status: "ok", app: "Blog-Doc", version: "4.3.1" })
+    res.json({ status: "ok", app: "Blog-Doc", version: VERSION })
 })
 
 app.notFound(async (req, res) => {
