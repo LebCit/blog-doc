@@ -32,7 +32,7 @@ import { VERSION } from "./admin/functions/version.js"
 
 // The minimum in package.json, checked again here: after a "git pull" without
 // "npm install", an older LiteNode is still in node_modules.
-const MIN_LITENODE = "4.9.0"
+const MIN_LITENODE = "4.10.0"
 const { version: litenodeVersion } = createRequire(import.meta.url)("litenode/package.json")
 if (litenodeVersion.localeCompare(MIN_LITENODE, "en", { numeric: true }) < 0) {
     console.error(`\n  Blog-Doc needs LiteNode ${MIN_LITENODE} or later, found ${litenodeVersion}. Run: npm install\n`)
