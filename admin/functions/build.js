@@ -297,7 +297,7 @@ async function loadContent(type) {
 // ── PAGE RENDERER ──────────────────────────────────────────────────────────
 
 async function renderPage(renderer, page, allPages, siteData, themePath, themeId, buildOpts) {
-    const html_content = renderMarkdown(page.body)
+    const html_content = renderMarkdown(page.body, siteData.site.language)
     const template = resolveTemplate(themePath, ["page.html", "content.html"])
 
     if (page.frontmatter.root === true) {
@@ -368,7 +368,7 @@ async function renderPost(renderer, post, allPosts, siteData, themePath, themeId
     const template = resolveTemplate(themePath, ["post.html", "content.html"])
     if (!template) return
 
-    const html_content = renderMarkdown(post.body)
+    const html_content = renderMarkdown(post.body, siteData.site.language)
     const outPath = join(PATHS.site, "blog", post.slug, "index.html")
 
     await ensureDir(join(PATHS.site, "blog", post.slug))

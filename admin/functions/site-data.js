@@ -202,7 +202,7 @@ export function pageData(siteData, page, allPages = [], { isGenerateStatic = fal
             grandchild: hierarchy.depth === 3, // true for 3rd-level pages
             ancestors: hierarchy.ancestors, // [{slug, title, url}, …] for breadcrumbs
         },
-        html_content: renderMarkdown(page.body),
+        html_content: renderMarkdown(page.body, siteData.site.language),
         pageRoute: true,
         contentRoute: true,
         fileType: "page",
@@ -259,7 +259,7 @@ export function postData(siteData, post, allPosts = [], { isGenerateStatic = fal
               }
             : null,
         relatedPosts: relatedPosts.length ? relatedPosts : null,
-        html_content: renderMarkdown(post.body),
+        html_content: renderMarkdown(post.body, siteData.site.language),
         postRoute: true,
         contentRoute: true,
         fileType: "post",

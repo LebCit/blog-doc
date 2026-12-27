@@ -35,6 +35,30 @@ const rootEl = document.getElementById("field-root")
 const parentEl = document.getElementById("field-parent")
 const panelParent = document.getElementById("panel-parent")
 
+// ── Preview ────────────────────────────────────────────────────────────────
+// Rendered by the server, with the site's own Markdown renderer. EasyMDE calls
+// this when a preview opens and, side by side, on every change.
+let previewTimer
+let previewRequest = 0
+
+function previewRender(body, previewEl) {
+    clearTimeout(previewTimer)
+    const delay = previewEl.childElementCount ? 200 : 0 // wait for a pause in the typing
+    previewTimer = setTimeout(async () => {
+        const request = ++previewRequest
+        try {
+            const { html } = await api.post("/preview", { body })
+            if (request !== previewRequest) return // a newer one is on its way
+            previewEl.innerHTML = html
+            // Following a link must not leave the editor and lose unsaved text
+            for (const link of previewEl.querySelectorAll('a[href]:not([href^="#"])')) link.target = "_blank"
+        } catch (err) {
+            if (request === previewRequest) previewEl.textContent = `Preview failed: ${err.message}`
+        }
+    }, delay)
+    return null // keep what is shown until the answer comes
+}
+
 // ── EasyMDE init ───────────────────────────────────────────────────────────
 const easyMDE = new EasyMDE({
     element: document.getElementById("editor-body"),
@@ -66,6 +90,7 @@ const easyMDE = new EasyMDE({
         "guide",
     ],
     minHeight: "360px",
+    previewRender,
     status: ["lines", "words"],
     // ── Fullscreen: hide nav sidebar on desktop, restore on exit ──────────
     onToggleFullScreen(isFullscreen) {

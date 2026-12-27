@@ -350,6 +350,43 @@ code {
     font-family: Consolas, Monaco, monospace;
 }
 
+/* Callouts (> [!NOTE]) */
+.markdown-alert {
+    --alert: #0969da;
+    margin: 1.5em 0;
+    padding: 0.75em 1em;
+    border-inline-start: 4px solid var(--alert);
+    background-color: color-mix(in srgb, var(--alert) 8%, transparent);
+}
+
+.markdown-alert-tip {
+    --alert: #1a7f37;
+}
+
+.markdown-alert-important {
+    --alert: #8250df;
+}
+
+.markdown-alert-warning {
+    --alert: #8a5c00;
+}
+
+.markdown-alert-caution {
+    --alert: #cf222e;
+}
+
+.content .markdown-alert-title {
+    margin-bottom: 0.35em;
+}
+
+.markdown-alert-title strong {
+    color: var(--alert);
+}
+
+.content .markdown-alert > :last-child {
+    margin-bottom: 0;
+}
+
 /* Theme switcher */
 .theme-switch {
     position: absolute;
@@ -533,6 +570,27 @@ body.dark-mode tbody tr:nth-child(even) {
 
 body.dark-mode tbody tr:hover {
     background-color: #1f3a56; /* subtle blue highlight */
+}
+
+/* === Dark Mode Callouts === */
+body.dark-mode .markdown-alert {
+    --alert: #58a6ff;
+}
+
+body.dark-mode .markdown-alert-tip {
+    --alert: #3fb950;
+}
+
+body.dark-mode .markdown-alert-important {
+    --alert: #bc8cff;
+}
+
+body.dark-mode .markdown-alert-warning {
+    --alert: #d29922;
+}
+
+body.dark-mode .markdown-alert-caution {
+    --alert: #ff7b72;
 }
 
 /* === Dark Mode Code === */

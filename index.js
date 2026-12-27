@@ -21,6 +21,7 @@ import { registerThemeRoutes } from "./admin/routes/themes-router.js"
 import { registerMenuRoutes } from "./admin/routes/menus-router.js"
 import { registerSettingsRoutes } from "./admin/routes/settings-router.js"
 import { registerBuildRoutes } from "./admin/routes/build-router.js"
+import { registerPreviewRoutes } from "./admin/routes/preview-router.js"
 import { registerAdminUIRoutes } from "./admin/routes/admin-ui-routes.js"
 import { registerThemeRoutes as registerLiveTheme } from "./admin/routes/theme-routes.js"
 import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
@@ -65,6 +66,7 @@ registerThemeRoutes(apiRouter)
 registerMenuRoutes(apiRouter)
 registerSettingsRoutes(apiRouter)
 registerBuildRoutes(apiRouter)
+registerPreviewRoutes(apiRouter)
 app.nest("/admin/api", apiRouter, adminGuard)
 
 // ── 3. Admin bar (dev only — never runs during static build) ───────────────

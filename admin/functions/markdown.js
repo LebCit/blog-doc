@@ -12,9 +12,17 @@
  * Both follow LiteNode's heading-id rule (SMP normalizeString), so the same
  * Markdown gets the same ids in LiteNode and in Blog-Doc. Automatic ids that
  * repeat get -1, -2…; a custom id is used as written.
+ *
+ * Callouts use GitHub's syntax, types and class names, plus an optional title:
+ *
+ *   > [!NOTE]            → <div class="markdown-alert markdown-alert-note" role="note">
+ *   > [!TIP] My title      <p class="markdown-alert-title"><strong>…</strong></p>
+ *   > Text                 …</div>
+ *
+ * The CSS comes from the theme. The class names are a contract with theme authors.
  */
 
-import { Marked } from "marked"
+import { Marked, Tokenizer } from "marked"
 
 /** Plain text of inline tokens (`code`, *em*, [links]…). */
 function inlineText(tokens = []) {
@@ -80,7 +88,79 @@ function idAllocator() {
 
 let nextId = idAllocator()
 
+// ── CALLOUTS ───────────────────────────────────────────────────────────────
+
+/** The title of a callout without its own, by site language (Settings → General). */
+const CALLOUT_TITLES = {
+    ar: { note: "ملاحظة", tip: "نصيحة", important: "مهم", warning: "تحذير", caution: "خطر" },
+    de: { note: "Hinweis", tip: "Tipp", important: "Wichtig", warning: "Warnung", caution: "Gefahr" },
+    en: { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" },
+    es: { note: "Nota", tip: "Consejo", important: "Importante", warning: "Advertencia", caution: "Peligro" },
+    fr: { note: "Remarque", tip: "Astuce", important: "Important", warning: "Attention", caution: "Danger" },
+    it: { note: "Nota", tip: "Suggerimento", important: "Importante", warning: "Attenzione", caution: "Pericolo" },
+    pt: { note: "Nota", tip: "Dica", important: "Importante", warning: "Atenção", caution: "Perigo" },
+}
+
+/** "fr", "fr-CA" and "FR" → French; a language that is not in the table → English. */
+function calloutTitles(language = "") {
+    return CALLOUT_TITLES[language.toLowerCase().split(/[-_]/)[0]] ?? CALLOUT_TITLES.en
+}
+
+let titles = CALLOUT_TITLES.en
+
+const TYPES = Object.keys(CALLOUT_TITLES.en).join("|")
+// The first line of a blockquote, without its ">": [!NOTE] or [!NOTE] My title
+const CALLOUT = new RegExp(`^ {0,3}\\[!(${TYPES})\\][ \\t]*([^\\n]*)(?:\\n|$)`, "i")
+// The same marker in raw Markdown, also inside lists and other blockquotes
+const CALLOUT_MARKER = new RegExp(`^((?:[ \\t]*(?:[>*+-]|\\d+[.)]))*[ \\t]*>[ \\t]*)\\[!(?:${TYPES})\\][ \\t]*`, "gim")
+
+/**
+ * Markdown without the [!NOTE] markers, for plain text (excerpts, search index).
+ * A custom title stays, as text.
+ * @param {string} md
+ * @returns {string}
+ */
+export function stripCalloutMarkers(md) {
+    return md.replace(CALLOUT_MARKER, "$1")
+}
+
+const callout = {
+    name: "callout",
+    renderer({ kind, title, tokens }) {
+        const html = title.length ? this.parser.parseInline(title) : titles[kind]
+        return (
+            `<div class="markdown-alert markdown-alert-${kind}" role="note">\n` +
+            `<p class="markdown-alert-title"><strong>${html}</strong></p>\n` +
+            `${this.parser.parse(tokens)}</div>\n`
+        )
+    },
+}
+
+/** marked's own blockquote, turned into a callout when it starts with a marker. */
+function blockquote(src) {
+    const quote = Tokenizer.prototype.blockquote.call(this, src)
+    const match = quote?.text.match(CALLOUT)
+    if (!match) return quote
+
+    const { state } = this.lexer
+    const { top } = state
+    state.top = true // as marked does for the content of a blockquote
+    const tokens = this.lexer.blockTokens(quote.text.slice(match[0].length), [])
+    state.top = top
+    return {
+        type: "callout",
+        raw: quote.raw,
+        kind: match[1].toLowerCase(),
+        title: this.lexer.inline(match[2].trim(), []),
+        tokens,
+    }
+}
+
+// ── RENDERER ───────────────────────────────────────────────────────────────
+
 const markdown = new Marked({
+    extensions: [callout],
+    tokenizer: { blockquote },
     hooks: {
         preprocess(md) {
             nextId = idAllocator() // ids are unique per document
@@ -97,11 +177,13 @@ const markdown = new Marked({
 })
 
 /**
- * Markdown → HTML, with heading ids.
+ * Markdown → HTML, with heading ids and callouts.
  * @param {string} md
+ * @param {string} [language] the site's language, for the titles of callouts
  * @returns {string}
  */
-export function renderMarkdown(md) {
+export function renderMarkdown(md, language) {
+    titles = calloutTitles(language)
     return markdown.parse(md)
 }
 

@@ -4,7 +4,7 @@
  * the live site (site-data.js) and the build (build.js), so both write the same.
  */
 
-import { renderMarkdown } from "./markdown.js"
+import { renderMarkdown, stripCalloutMarkers } from "./markdown.js"
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }
 
@@ -33,7 +33,7 @@ function decodeEntities(text) {
  * @returns {string}
  */
 export function plainTextExcerpt(body, length = 200) {
-    const text = decodeEntities(renderMarkdown(body).replace(/<[^>]+>/g, " "))
+    const text = decodeEntities(renderMarkdown(stripCalloutMarkers(body)).replace(/<[^>]+>/g, " "))
         .replace(EMOJI, "")
         .replace(/\s+/g, " ")
         .trim()
