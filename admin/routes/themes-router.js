@@ -147,19 +147,25 @@ export function registerThemeRoutes(router) {
     })
 
     // Install from zip upload
-    router.post("/themes/install", async (req, res, data) => {
-        try {
-            const fileList = data.theme
-            const file = fileList?.[0]
-            if (!file || !file.filename) return res.status(400).json({ error: "No file uploaded" })
-            if (!file.filename.endsWith(".zip")) return res.status(400).json({ error: "Only .zip files are accepted" })
+    router.post(
+        "/themes/install",
+        async (req, res, data) => {
+            try {
+                const fileList = data.theme
+                const file = fileList?.[0]
+                if (!file || !file.filename) return res.status(400).json({ error: "No file uploaded" })
+                if (!file.filename.endsWith(".zip")) {
+                    return res.status(400).json({ error: "Only .zip files are accepted" })
+                }
 
-            const { themeId, name } = await extractAndInstallZip(file.body)
-            res.status(201).json({ themeId, name, message: `Theme "${name}" installed` })
-        } catch (err) {
-            res.status(err.status || 500).json({ error: err.message })
-        }
-    })
+                const { themeId, name } = await extractAndInstallZip(file.body)
+                res.status(201).json({ themeId, name, message: `Theme "${name}" installed` })
+            } catch (err) {
+                res.status(err.status || 500).json({ error: err.message })
+            }
+        },
+        THEME_ZIP_LIMITS.maxArchiveSize / MiB, // in MB
+    )
 
     // Install from remote URL
     router.post("/themes/install-remote", async (req, res) => {

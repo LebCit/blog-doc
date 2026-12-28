@@ -213,7 +213,7 @@ zipInput?.addEventListener("change", async () => {
     btn.disabled = true
     btn.innerHTML = `<span class="spinner"></span> Installing…`
     try {
-        const result = await api.upload("/themes/install", formData)
+        const result = await api.upload("/themes/install", formData, 50)
         toast(result.message, "success")
         loadInstalled()
     } catch (err) {

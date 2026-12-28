@@ -10,6 +10,14 @@
 
 const BASE = "/admin/api"
 
+/** The JSON of an answer. The server refuses a body that is too large before the route runs, in plain text. */
+async function readAnswer(res, limit = 1) {
+    if (res.status === 413) throw new Error(`Too large: the limit is ${limit} MB at a time`)
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || res.statusText)
+    return data
+}
+
 export const api = {
     async get(path) {
         const res = await fetch(BASE + path)
@@ -22,9 +30,7 @@ export const api = {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
         })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || res.statusText)
-        return data
+        return readAnswer(res)
     },
     async put(path, body) {
         const res = await fetch(BASE + path, {
@@ -32,9 +38,7 @@ export const api = {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
         })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || res.statusText)
-        return data
+        return readAnswer(res)
     },
     async delete(path) {
         const res = await fetch(BASE + path, {
@@ -42,15 +46,12 @@ export const api = {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({}),
         })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || res.statusText)
-        return data
+        return readAnswer(res)
     },
-    async upload(path, formData) {
+    /** limit: the one of the route, in MB, for the error message. 10 is the one of images. */
+    async upload(path, formData, limit = 10) {
         const res = await fetch(BASE + path, { method: "POST", body: formData })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || res.statusText)
-        return data
+        return readAnswer(res, limit)
     },
 }
 
