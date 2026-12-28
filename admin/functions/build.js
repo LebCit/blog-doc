@@ -17,6 +17,7 @@
 
 import { LiteNode } from "litenode"
 import { plainTextExcerpt } from "./excerpt.js"
+import { highlightCode } from "./highlight.js"
 import { renderMarkdown } from "./markdown.js"
 import { rm, copyFile, readdir, readFile, writeFile } from "fs/promises"
 import { existsSync } from "fs"
@@ -116,7 +117,7 @@ export async function build() {
         const settings = sd._settings
         const activeThemeId = sd._themeId
         const themePath = sd._themePath
-        const siteData = { site: sd.site, menus: sd.menus, theme: sd.theme }
+        const siteData = { site: sd.site, menus: sd.menus, theme: sd.theme, codeHighlighted: sd.codeHighlighted }
 
         // ── 2. Verify required templates before touching _site/ ───────────
         const REQUIRED_TEMPLATES = ["templates/home.html", "templates/404.html"]
@@ -897,8 +898,9 @@ async function finalizeHtmlOutput(dir, themeId) {
  *   1. Rewrite live-server paths to their static equivalents:
  *        /app/themes/{themeId}/assets → /assets
  *        /app/content/images/         → /images/
- *   2. Format the result with Prettier if available
- *   3. Strip empty HTML comments and collapse blank lines
+ *   2. Colour the code samples
+ *   3. Format the result with Prettier if available
+ *   4. Strip empty HTML comments and collapse blank lines
  *
  * This keeps theme templates free to use live-server paths while ensuring the
  * generated static output is consistently formatted and cleaned up without
@@ -926,10 +928,13 @@ async function walkAndFinalize(dir, themeId) {
         // 1. Rewrite live-server paths to their static equivalents.
         html = rewriteStaticPaths(html, themeId)
 
-        // 2. Format with Prettier if available.
+        // 2. Colour the code samples, as the live site does.
+        html = highlightCode(html)
+
+        // 3. Format with Prettier if available.
         html = await formatHtml(html, fullPath)
 
-        // 3. Strip empty comments and collapse blank lines.
+        // 4. Strip empty comments and collapse blank lines.
         html = stripEmptyCommentsAndBlankLines(html)
 
         await writeFile(fullPath, html, "utf-8")

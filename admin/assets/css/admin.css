@@ -1240,6 +1240,25 @@ body {
 .editor-preview .markdown-alert > :last-child {
     margin-bottom: 0;
 }
+.editor-preview :is(.hljs-comment, .hljs-quote) {
+    color: #5c6773;
+    font-style: italic;
+}
+.editor-preview :is(.hljs-keyword, .hljs-selector-tag, .hljs-type, .hljs-literal, .hljs-meta) {
+    color: #a626a4;
+}
+.editor-preview :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+    color: #2f7d32;
+}
+.editor-preview :is(.hljs-number, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-selector-class) {
+    color: #986801;
+}
+.editor-preview :is(.hljs-title, .hljs-name, .hljs-section, .hljs-link, .hljs-built_in) {
+    color: #0b5cc4;
+}
+.editor-preview .hljs-deletion {
+    color: #c4314b;
+}
 .editor-preview .footnotes {
     margin-top: 2em;
     font-size: 0.9em;

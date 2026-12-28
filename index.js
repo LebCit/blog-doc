@@ -25,6 +25,7 @@ import { registerPreviewRoutes } from "./admin/routes/preview-router.js"
 import { registerAdminUIRoutes } from "./admin/routes/admin-ui-routes.js"
 import { registerThemeRoutes as registerLiveTheme } from "./admin/routes/theme-routes.js"
 import { adminBarMiddleware } from "./admin/functions/admin-bar.js"
+import { highlightMiddleware } from "./admin/functions/highlight.js"
 import { adminGuard } from "./admin/functions/admin-guard.js"
 import { staticGuard } from "./admin/functions/static-guard.js"
 import { getHost, isLoopback } from "./admin/functions/server-host.js"
@@ -71,6 +72,7 @@ app.nest("/admin/api", apiRouter, adminGuard)
 
 // ── 3. Admin bar (dev only — never runs during static build) ───────────────
 app.use(adminBarMiddleware)
+app.use(highlightMiddleware)
 
 // ── 4. Live theme routes (last) ────────────────────────────────────────────
 registerLiveTheme(app)

@@ -9,6 +9,7 @@
  */
 
 import { getSettings } from "../functions/data.js"
+import { highlightCode } from "../functions/highlight.js"
 import { renderMarkdown } from "../functions/markdown.js"
 
 export function registerPreviewRoutes(router) {
@@ -18,7 +19,7 @@ export function registerPreviewRoutes(router) {
             if (typeof body !== "string") return res.status(400).json({ error: "body must be a string" })
 
             const { language } = await getSettings()
-            res.json({ html: renderMarkdown(body, language || "en") })
+            res.json({ html: highlightCode(renderMarkdown(body, language || "en")) })
         } catch (err) {
             res.status(500).json({ error: err.message })
         }

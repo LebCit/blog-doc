@@ -104,6 +104,7 @@ export async function assembleSiteData() {
             year: currentYear || null,
         },
         menus: annotateMenuDepth(menus),
+        codeHighlighted: true, // a theme doesn't need a highlighter in the browser (highlight.js)
         theme: { id: themeId, ...theme, assetsUrl: `/app/themes/${themeId}/assets`, path: themePath },
         // Internal — not passed to templates, used by routers/build
         _themeId: themeId,

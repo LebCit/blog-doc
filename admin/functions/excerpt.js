@@ -4,9 +4,8 @@
  * the live site (site-data.js) and the build (build.js), so both write the same.
  */
 
+import { decodeEntities } from "./entities.js"
 import { renderMarkdown, stripCalloutMarkers } from "./markdown.js"
-
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }
 
 // An emoji with what follows it: variation selector, skin tone, joined emojis (👩‍💻),
 // flag tags. Not \p{Emoji}, which also matches 0-9, # and *.
@@ -15,15 +14,6 @@ const EMOJI =
 
 // The markers of footnotes, and the notes, which are always at the end
 const FOOTNOTES = /<sup class="footnote-ref">.*?<\/sup>|<section class="footnotes"[\s\S]*$/g
-
-/** &amp; → &, &#39; → ', &#x27; → '. Unknown entities are kept. */
-function decodeEntities(text) {
-    return text.replace(/&(?:#(\d+)|#x([a-f\d]+)|(\w+));/gi, (entity, decimal, hex, name) => {
-        if (name) return ENTITIES[name.toLowerCase()] ?? entity
-        const code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16)
-        return code <= 0x10ffff ? String.fromCodePoint(code) : entity
-    })
-}
 
 /**
  * The start of a Markdown body as plain text, without emojis and footnotes.
