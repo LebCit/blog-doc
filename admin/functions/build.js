@@ -849,6 +849,24 @@ async function formatHtml(html, filePath) {
 }
 
 /**
+ * Rewrites live-server paths to their static equivalents, except in the text of
+ * code samples, which is shown as written. An image inside a <pre> is rewritten.
+ *
+ * @param {string} html
+ * @param {string} themeId  Active theme ID
+ * @returns {string}
+ */
+function rewriteStaticPaths(html, themeId) {
+    const rewrite = (part) =>
+        part.replaceAll(`/app/themes/${themeId}/assets`, "/assets").replaceAll("/app/content/images/", "/images/")
+
+    return html
+        .split(/(<pre[\s>][\s\S]*?<\/pre>|<code[\s>][\s\S]*?<\/code>)/i)
+        .map((part, i) => (i % 2 === 1 ? part.replace(/<[^>]*>/g, rewrite) : rewrite(part)))
+        .join("")
+}
+
+/**
  * Finalize all generated HTML under the output directory.
  *
  * This performs one-time setup for the finalization pass by checking whether
@@ -906,8 +924,7 @@ async function walkAndFinalize(dir, themeId) {
         let html = await readFile(fullPath, "utf-8")
 
         // 1. Rewrite live-server paths to their static equivalents.
-        html = html.replaceAll(`/app/themes/${themeId}/assets`, "/assets")
-        html = html.replaceAll("/app/content/images/", "/images/")
+        html = rewriteStaticPaths(html, themeId)
 
         // 2. Format with Prettier if available.
         html = await formatHtml(html, fullPath)
