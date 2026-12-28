@@ -21,7 +21,7 @@
  */
 
 import { spawnSync } from "child_process"
-import { readFileSync, existsSync } from "fs"
+import { readFileSync, writeFileSync, existsSync } from "fs"
 import readline from "node:readline/promises"
 
 const IS_WINDOWS = process.platform === "win32"
@@ -100,19 +100,78 @@ function getUpstream() {
     }
 }
 
+const PACKAGE_FILES = ["package.json", "package-lock.json"]
+const DEPENDENCY_GROUPS = ["dependencies", "devDependencies", "optionalDependencies"]
+
+/**
+ * Finds the packages the user installed in the project, such as Prettier.
+ * `npm install <package>` writes them in package.json and package-lock.json,
+ * which a release changes too: without care, git refuses to update.
+ *
+ * @returns {Record<string, Record<string, string>> | null} The added packages by
+ *   group (empty when there are none), or null when package.json has other
+ *   changes, which only the user can sort out.
+ */
+function getExtraPackages() {
+    const original = JSON.parse(git(["show", "HEAD:package.json"]))
+    const current = JSON.parse(readFileSync("package.json", "utf-8"))
+    const extras = {}
+
+    for (const group of DEPENDENCY_GROUPS) {
+        for (const [name, range] of Object.entries(current[group] ?? {})) {
+            if (original[group]?.[name]) continue
+            extras[group] = { ...extras[group], [name]: range }
+            delete current[group][name]
+        }
+        if (!original[group] && current[group] && !Object.keys(current[group]).length) delete current[group]
+    }
+
+    // Whatever the order of the fields, which npm can change
+    const sorted = (value) =>
+        value && typeof value === "object" && !Array.isArray(value)
+            ? Object.fromEntries(
+                  Object.keys(value)
+                      .sort()
+                      .map((key) => [key, sorted(value[key])]),
+              )
+            : value
+    return JSON.stringify(sorted(current)) === JSON.stringify(sorted(original)) ? extras : null
+}
+
+/**
+ * Adds packages to package.json, keeping its indentation. A package that
+ * Blog-Doc now has itself is left as Blog-Doc wants it.
+ *
+ * @param {Record<string, Record<string, string>>} extras - From getExtraPackages().
+ */
+function addExtraPackages(extras) {
+    const text = readFileSync("package.json", "utf-8")
+    const pkg = JSON.parse(text)
+
+    for (const [group, packages] of Object.entries(extras)) {
+        for (const [name, range] of Object.entries(packages)) {
+            if (DEPENDENCY_GROUPS.some((other) => pkg[other]?.[name])) continue
+            pkg[group] = { ...pkg[group], [name]: range }
+        }
+    }
+    writeFileSync("package.json", JSON.stringify(pkg, null, text.match(/^[ \t]+/m)?.[0] ?? 4) + "\n")
+}
+
 /**
  * Warns about uncommitted changes to tracked files and asks for confirmation
  * before continuing. Aborts automatically in non-interactive environments,
  * since silently pulling over local changes is not a safe default.
+ *
+ * @param {string[]} [handled] - Changed files that this script takes care of.
  */
-async function guardUncommittedChanges() {
-    const status = git(["status", "--porcelain"])
+async function guardUncommittedChanges(handled = []) {
+    const changedCount = git(["status", "--porcelain"])
+        .split("\n")
+        .filter((line) => line && !handled.includes(line.trim().replace(/^\S+\s+/, ""))).length
 
-    if (!status) {
+    if (changedCount === 0) {
         return
     }
-
-    const changedCount = status.split("\n").filter(Boolean).length
 
     console.warn(
         `\n  You have ${changedCount} uncommitted change(s) to tracked file(s). Updating may cause conflicts.\n`,
@@ -142,7 +201,9 @@ async function main() {
     const pkg = checkInsideProject()
     const upstream = getUpstream()
 
-    await guardUncommittedChanges()
+    const extras = getExtraPackages()
+
+    await guardUncommittedChanges(extras ? PACKAGE_FILES : [])
 
     console.log("\n  Updating Blog-Doc...\n")
     console.log("  › Fetching latest changes...")
@@ -176,10 +237,17 @@ async function main() {
 
     const oldHead = git(["rev-parse", "HEAD"])
 
+    // The package files go back to Blog-Doc's version during the merge
+    const packageFiles = extras ? PACKAGE_FILES.filter((file) => existsSync(file)) : []
+    const savedFiles = packageFiles.map((file) => [file, readFileSync(file)])
+    const restorePackageFiles = () => savedFiles.forEach(([file, content]) => writeFileSync(file, content))
+
     console.log("  › Applying update...")
     try {
+        if (packageFiles.length) git(["checkout", "HEAD", "--", ...packageFiles])
         git(["merge", "--ff-only", upstream], { stdio: "inherit" })
     } catch (error) {
+        restorePackageFiles()
         console.error("\n  Could not apply the update (fast-forward failed).")
         console.error("  This usually means a tracked file was modified locally outside of git.")
         console.error("  Run 'git status' to inspect the conflict, or 'git log' to compare history.")
@@ -192,6 +260,11 @@ async function main() {
     const depsChanged = changedFiles.includes("package.json") || changedFiles.includes("package-lock.json")
 
     if (depsChanged) {
+        const names = Object.values(extras ?? {}).flatMap(Object.keys)
+        if (names.length) {
+            console.log(`\n  › Keeping the packages you installed: ${names.join(", ")}`)
+            addExtraPackages(extras)
+        }
         console.log("\n  › Installing dependencies...\n")
         const installResult = spawnSync("npm", ["install"], { stdio: "inherit", shell: IS_WINDOWS })
 
@@ -201,6 +274,7 @@ async function main() {
             process.exit(1)
         }
     } else {
+        restorePackageFiles()
         console.log("\n  › Dependencies unchanged, skipping install.")
     }
 
